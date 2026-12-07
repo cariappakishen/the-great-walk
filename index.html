@@ -33,8 +33,8 @@
 <script>
   var splash = document.getElementById('splash'), app = document.getElementById('app');
   function hide() { splash.classList.add('gone'); setTimeout(function () { splash.style.display = 'none'; }, 400); }
-  app.addEventListener('load', function () { setTimeout(hide, 1500); });
-  setTimeout(hide, 12000);
+  window.addEventListener('message', function (e) { if (e.data === 'gw-ready') hide(); });
+  setTimeout(hide, 25000);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
