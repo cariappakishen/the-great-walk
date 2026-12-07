@@ -494,6 +494,7 @@
     var tc = document.getElementById('tabCheck'), toCheck = d.logs.filter(function (l) { return !l.checked; }).length;
     tc.hidden = !d.admin; tc.innerHTML = 'To check' + (toCheck ? '<span class="n">' + toCheck + '</span>' : '');
     if (!d.admin && feedFilter === 'check') feedFilter = 'all';
+    var sib = document.getElementById('si'); if (sib && !sib.hidden && si && si.step === 'who') drawSignin();
   }
 
   function renderFeed() {
