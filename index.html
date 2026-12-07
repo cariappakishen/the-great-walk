@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Great Walk</title>
+<meta name="description" content="Our 30-day step challenge: leaderboard, daily logs and proof.">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Great Walk">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #0B0B0C; overflow: hidden; }
+  #app { position: fixed; top: 0; left: 0; right: 0; bottom: env(safe-area-inset-bottom); width: 100%; height: calc(100% - env(safe-area-inset-bottom)); border: 0; display: block; background: #0B0B0C; }
+  body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom); background: #161618; }
+  #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0B0B0C; color: #F5F5F6; font: 700 15px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; transition: opacity .35s; z-index: 2; }
+  #splash img { width: 96px; height: 96px; border-radius: 24px; }
+  #splash small { color: #9B9BA2; font-weight: 600; font-size: 12px; }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  .dots i { display: inline-block; width: 7px; height: 7px; margin: 0 3px; border-radius: 50%; background: #C6F05A; animation: b 1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+  @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+<iframe id="app" title="The Great Walk" allow="clipboard-write; fullscreen"
+  src="https://script.google.com/macros/s/AKfycbyY5I5-10culmB1ZUh9BkMS9OAasTfAFjdSUZu63j_wW6ZM2DF-d3ZKX9pxt9f6yv-A/exec"></iframe>
+<div id="splash"><img src="icon-192.png" alt=""><div>The Great Walk</div><div class="dots"><i></i><i></i><i></i></div><small>Loading the leaderboard</small></div>
+<script>
+  var splash = document.getElementById('splash'), app = document.getElementById('app');
+  function hide() { splash.classList.add('gone'); setTimeout(function () { splash.style.display = 'none'; }, 400); }
+  app.addEventListener('load', function () { setTimeout(hide, 1500); });
+  setTimeout(hide, 12000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
