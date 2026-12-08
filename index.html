@@ -476,6 +476,15 @@
   .side b { font-size: 11px; letter-spacing: .01em; }
   .side small { font-size: 9px; max-width: 76px; margin-top: -1px; }
   .lb-acts:empty { display: none; }
+  .lb-ver { display: flex; gap: 10px; align-items: flex-start; background: #17241A; color: #CFEFD6; border-radius: 14px; padding: 11px 13px; font-size: 12px; font-weight: 600; line-height: 1.45; margin-top: 14px; }
+  .lb-ver svg { width: 18px; height: 18px; flex-shrink: 0; color: #7FD49A; margin-top: 1px; }
+  .lb-ver b { color: #F5F5F6; }
+  .lb-acts .btn.wide1 { width: 100%; }
+  .bt .own .hn { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--card); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--lime); }
+  .bt .own .hn.me { background: var(--lime); color: #18181A; }
+  .bt .own .hn.open { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--track); border: 0; outline: 1.5px dashed var(--muted); outline-offset: -1.5px; box-shadow: none; }
+  .bt.live .own .hn:not(.open) { animation: gwpulse 1.6s ease-in-out infinite; }
+  .bt .own { padding: 0 2px; }
 </style>
 </head>
 <body data-theme="dark">
@@ -1033,7 +1042,7 @@
     var p = holder ? personOf(holder) : null, nm = holder ? (holder === D.me ? 'You' : holder) : '';
     var tip = b.icon + ' ' + b.title + '|' + capF(b.rule) + '. ' + (holder ? (live ? 'Holding now: ' : 'Won by ') + nm : 'Up for grabs') + '.';
     return '<button class="bt ' + kind + (holder ? '' : ' empty') + (live && holder ? ' live' : '') + '" data-tip="' + esc(tip) + '"><span class="stamp">' + stamp + '</span><i>' + b.icon + '</i><b>' + b.title + '</b>' +
-      '<span class="own">' + (p ? avatar(p) : '<span class="q">?</span>') + '</span></button>';
+      '<span class="own">' + (holder ? '<span class="hn' + (holder === D.me ? ' me' : '') + '">' + esc(nm) + '</span>' : '<span class="hn open">Open</span>') + '</span></button>';
   }
   function raceRow(label, tiles, live) { return '<div class="br-h">' + label + (live ? ' <span class="live">LIVE</span>' : '') + '</div><div class="brow">' + tiles.join('') + '</div>'; }
   function badgeRace(d) {
@@ -1152,7 +1161,7 @@
         '><i>' + ICO.flag + '</i><b>Flagged</b><small>' + (fl.length === 1 ? esc(fl[0].by === me ? 'You' : fl[0].by) : fl.length + ' notes') + '</small></button>';
     } else if (l.checked) {
       var by = l.checkedBy ? (l.checkedBy === me ? 'You' : l.checkedBy) : '';
-      side = '<button class="side ok"' + (D.admin ? ' data-uncheck="' + esc(l.id) + '"' : ' data-tip="' + esc('✓ Verified|' + (by ? 'By ' + by + '. ' : '') + 'The screenshot has been removed.') + '"') +
+      side = '<button class="side ok"' + (l.shotPath ? ' data-shot="' + i + '"' : ' data-tip="' + esc('✓ Verified|' + (by ? 'By ' + by + '. ' : '') + 'Screenshots are removed 3 days after they are verified.') + '"') +
         '><i>' + ICO.ok + '</i><b class="lbl">Verified</b>' + (by ? '<small>' + esc(by) + '</small>' : '') + '</button>';
     } else if (me && !own) {
       side = '<button class="side go" data-check="' + esc(l.id) + '">' + '<i>' + ICO.scan + '</i><b>Check</b></button>';
@@ -1177,16 +1186,15 @@
     doCheck(id, true);
   }
   function uncheckTap(el) {
-    if (!el.getAttribute('data-armed')) { el.setAttribute('data-armed', '1'); (el.querySelector('.lbl') || el).textContent = 'Undo?'; return; }
+    if (!el.getAttribute('data-armed')) { el.setAttribute('data-armed', '1'); (el.querySelector('.lbl') || el).textContent = 'Tap again to undo'; return; }
     doCheck(el.getAttribute('data-uncheck'), false);
   }
   function doCheck(id, on) {
     var l = D.logs.filter(function (x) { return x.id === id; })[0]; if (!l) return;
     l.checked = on; l.checkedBy = on ? D.me : '';
-    if (on) { l.shot = ''; l.shotPath = ''; }
     closeShot(); refreshViews();
     if (!LIVE) return;
-    api('check', { key: KEY, id: id, value: on }).then(function (d) { render(d); fetchImages(); toast(on ? '✓ Verified. Screenshot removed.' : 'Check undone.'); })
+    api('check', { key: KEY, id: id, value: on }).then(function (d) { render(d); fetchImages(); toast(on ? '✓ Verified.' : 'Verify undone.'); })
       .catch(function (e) { toast(errMsg(e, 'Could not save the check.')); load(); });
   }
 
@@ -1286,7 +1294,13 @@
     var me = D.me, fl = l.flags || [], mineF = fl.filter(function (x) { return x.by === me; })[0], own = l.name === me, id = esc(l.id);
     var notes = fl.length ? '<div class="lb-flags">' + fl.map(function (x) { return '<div class="lb-flag">⚠️ <b>' + esc(x.by === me ? 'You' : x.by) + ':</b> ' + esc(x.note) + '</div>'; }).join('') + '</div>' : '';
     var skip = '';
-    if (!me || l.checked) return notes;
+    if (l.checked) {
+      var vb = l.checkedBy ? (l.checkedBy === me ? 'you' : esc(l.checkedBy)) : '';
+      var when = !l.removeOn ? '' : l.removeOn <= todayIST() ? ' The screenshot will be removed today.' : ' The screenshot will be removed on ' + nice(l.removeOn) + '.';
+      return notes + '<div class="lb-ver">' + ICO.ok + '<span><b>Verified' + (vb ? ' by ' + vb : '') + '.</b>' + when + '</span></div>' +
+        (D.admin ? '<div class="lb-acts"><button class="btn ghost wide1" data-uncheck="' + id + '"><span class="lbl">Undo verify</span></button></div>' : '');
+    }
+    if (!me) return notes;
     if (flagForm === l.id) {
       return notes + '<div class="lb-acts"><div class="fchips">' + FLAG_REASONS.map(function (r) { return '<button class="fchip" data-fchip="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
         '<textarea class="fnote" id="fnote" rows="2" maxlength="160" placeholder="Anything to add? (optional)"></textarea>' +
@@ -1300,7 +1314,7 @@
       (D.admin && fl.length ? '<button class="btn ghost" data-flagclear="' + id + '">Clear flags</button>' : '') +
       (canVerify ? '<button class="btn" data-checknow="' + id + '">' + ICO.tick + 'Verify</button>' : '') + '</div>' +
       skip + '</div>';
-    return notes + acts + (canVerify ? '<div class="lb-note">Verifying removes the screenshot</div>' : '<div class="lb-note">Flagged entries are verified by ' + esc(orgName()) + '.</div>');
+    return notes + acts + (canVerify ? '' : '<div class="lb-note">Flagged entries are verified by ' + esc(orgName()) + '.</div>');
   }
   function lbRedraw(id) { var l = D.logs.filter(function (x) { return x.id === id; })[0], el = document.getElementById('lbActs'); if (l && el) el.innerHTML = lbActs(l); }
   function flagSend(id, note, value) {
