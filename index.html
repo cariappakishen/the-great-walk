@@ -217,6 +217,46 @@
   @keyframes dotb { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
   .sync { text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; min-height: 14px; }
 
+  /* Saving screen: the icon's ring spins and the feet take turns */
+  .busy { position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .busy[hidden] { display: none; }
+  .busy-card { width: 100%; max-width: 340px; background: var(--top); border-radius: 24px; padding: 18px 18px 20px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .busy svg { width: 128px; height: 128px; display: block; margin: 6px auto 0; }
+  .busy .arc { transform-origin: 60px 60px; animation: gwspin 1.1s linear infinite; }
+  .busy .ft1, .busy .ft2 { animation: gwstep .9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .busy .ft2 { animation-delay: .45s; }
+  @keyframes gwspin { to { transform: rotate(360deg); } }
+  @keyframes gwstep { 0%, 100% { opacity: .25; transform: translateY(5px) scale(.94); } 50% { opacity: 1; transform: translateY(-4px) scale(1.04); } }
+  .busy-t { font-size: 16px; font-weight: 800; margin-top: 14px; }
+  .busy-s { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 4px; min-height: 16px; }
+
+  /* Cheers */
+  .cheers { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .ch { border: 0; background: var(--card2); border-radius: 999px; padding: 4px 9px; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+  .ch b { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .ch.on { background: var(--badge); }
+  .ch.on b { color: var(--badge-ink); }
+  .ch.own { cursor: default; }
+
+  /* Badges */
+  .badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .bd { background: var(--card2); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .bd i { display: block; font-style: normal; font-size: 24px; line-height: 1.1; }
+  .bd b { display: block; font-size: 11px; font-weight: 800; margin-top: 4px; }
+  .bd small { display: block; font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; line-height: 1.3; }
+  .bd.off { opacity: .45; }
+  .bd.off i { filter: grayscale(1); }
+
+  /* Walk talk */
+  .ins .in { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start; padding: 9px 0; border-top: 1px solid var(--track); font-size: 12.5px; font-weight: 600; line-height: 1.5; color: var(--muted); }
+  .ins .in:first-of-type { border-top: 0; margin-top: 4px; }
+  .ins .in em { font-style: normal; font-size: 17px; line-height: 1.2; }
+  .ins .in b { color: var(--text); }
+  .share { margin-top: 12px; width: 100%; padding: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .share svg { width: 18px; height: 18px; }
+  .lb-btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .lb-btns .btn { margin: 0; padding: 11px 18px; font-size: 14px; }
+
   /* Organiser tools */
   .role { display: inline-block; margin-top: 8px; background: var(--badge); color: var(--badge-ink); font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
   .drop.need { border-color: var(--warn) !important; }
@@ -289,7 +329,7 @@
   <section class="view on" id="v-board">
     <p class="sub">The Great Walk: 7 Dec to 6 Jan</p>
     <div class="podium" id="podium"></div>
-    <div class="sheet"><div id="rows"></div><div id="goal"></div><footer id="foot"></footer></div>
+    <div class="sheet"><div id="rows"></div><div id="goal"></div><div id="insights"></div><footer id="foot"></footer></div>
   </section>
 
   <section class="view" id="v-log">
@@ -349,6 +389,17 @@
   <button data-v="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Rules</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="busy" id="busy" hidden><div class="busy-card">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="50" fill="none" stroke="var(--track)" stroke-width="9"/>
+    <circle class="arc" cx="60" cy="60" r="50" fill="none" stroke="#C6F05A" stroke-width="9" stroke-linecap="round" stroke-dasharray="90 225"/>
+    <g transform="translate(35 33) scale(2.1)" fill="#C6F05A">
+      <path class="ft1" d="M8.5 2C6.6 2 5.5 4 5.5 6.6c0 2 .7 3.6 1.1 5.1.3 1 .3 1.7.3 2.3h4c0-1.6.6-3 1-4.6.3-1.2.6-2.4.6-3.6C12.5 3.4 10.6 2 8.5 2zM7 15.5c-.6 0-1 .5-1 1.1v.9c0 1.7 1.1 2.9 2.6 2.9 1.4 0 2.4-1.1 2.4-2.6v-1.2c0-.6-.4-1.1-1-1.1H7z"/>
+      <path class="ft2" d="M16 6.5c-2 0-3.4 1.4-3.4 4 0 1.2.3 2.3.6 3.5.4 1.5 1 2.9 1 4.4h4c0-.6 0-1.3.3-2.2.4-1.5 1-3 1-5 0-2.6-1.3-4.7-3.5-4.7zm-1.5 13.5c-.6 0-1 .5-1 1.1v.3c0 1.5 1 2.6 2.4 2.6 1.5 0 2.6-1.2 2.6-2.9v-.1c0-.6-.4-1-1-1h-3z"/>
+    </g>
+  </svg>
+  <div class="busy-t" id="busyT">Saving</div><div class="busy-s" id="busyS"></div>
+</div></div>
 <div class="lb" id="lb" hidden><button class="lb-x" id="lbX" aria-label="Close">&times;</button><img id="lbImg" alt="Screenshot"><div class="lb-cap" id="lbCap"></div></div>
 <div class="si" id="si" hidden><div class="si-card" id="siBody"></div></div>
 <script>
@@ -466,8 +517,13 @@
     if (mine) {
       var pct = Math.min(100, mine.steps / TARGET * 100), left = Math.max(0, TARGET - mine.steps);
       document.getElementById('goal').innerHTML = '<div class="card"><div class="t">Free-play goal <span>' + pct.toFixed(1) + '%</span></div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="note">' +
-        (left ? '<b>' + fmt(left) + '</b> steps to play free (' + fmt(mine.steps) + ' of ' + fmt(TARGET) + ')' : '<b>You play free!</b> 300,000 reached') + '</div></div>';
+        (left ? '<b>' + fmt(left) + '</b> steps to play free (' + fmt(mine.steps) + ' of ' + fmt(TARGET) + ')' : '<b>You play free!</b> 300,000 reached') +
+        (left && paceText(paceFor(mine, d), true, me) ? '<br>' + paceText(paceFor(mine, d), true, me) : '') + '</div></div>';
     }
+    var talk = insights(d, people);
+    document.getElementById('insights').innerHTML = (talk.length ? '<div class="card ins"><div class="t">Walk talk <span>changes as you log</span></div>' +
+      talk.map(function (i) { return '<div class="in"><em>' + i[0] + '</em><span>' + i[1] + '</span></div>'; }).join('') + '</div>' : '') +
+      (d.logs && d.logs.length ? '<button class="btn wide share" id="shareBtn" onclick="openCard()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg><span> Share today’s standings</span></button>' : '');
     document.getElementById('foot').textContent = 'Updated ' + (d.updated ? new Date(d.updated) : new Date()).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '. Refreshes every 2 minutes.';
 
     /* Proof feed */
@@ -504,6 +560,252 @@
     var sib = document.getElementById('si'); if (sib && !sib.hidden && si && si.step === 'who') drawSignin();
   }
 
+  /* ---------- Stats used by badges, pace and walk talk ---------- */
+  function atDay(l) { return (l.at || '').slice(0, 10); }
+  function atTime(l) { return (l.at || '').slice(11, 16); }
+  function listTxt(a) { return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] || ''); }
+  function fmt12(t) { if (!t) return ''; var hh = Number(t.slice(0, 2)), mm = t.slice(3, 5); return ((hh % 12) || 12) + ':' + mm + (hh < 12 ? ' am' : ' pm'); }
+  function hashS(s) { var x = 5381; for (var i = 0; i < s.length; i++) x = ((x * 33) + s.charCodeAt(i)) >>> 0; return x; }
+  function dayMap(name, d, upto) {
+    var m = {};
+    d.logs.forEach(function (l) { if (l.name === name && (!upto || (l.walk <= upto && atDay(l) <= upto))) m[l.walk] = (m[l.walk] || 0) + l.credited; });
+    return m;
+  }
+  function daysDone(byDay) { var n = Math.max(0, Math.min(DAYS, dayNum())); return n && !byDay[todayIST()] ? n - 1 : n; }
+  function longestRun(byDay, test) {
+    var best = 0, run = 0;
+    for (var k = 0; k < DAYS; k++) { var v = byDay[shiftIso(START, k)]; if (v !== undefined && test(v)) { run++; if (run > best) best = run; } else run = 0; }
+    return best;
+  }
+  function curStreak(name, d) {
+    var byDay = dayMap(name, d), t = todayIST(), s = 0, x = byDay[t] ? t : shiftIso(t, -1);
+    while (x >= START && byDay[x]) { s++; x = shiftIso(x, -1); }
+    return s;
+  }
+  var MILESTONES = [50000, 100000, 200000, 300000];
+  function firsts(logs) {
+    var out = {}, tot = {};
+    logs.slice().sort(function (a, b) { return (a.at || '') < (b.at || '') ? -1 : 1; }).forEach(function (l) {
+      tot[l.name] = (tot[l.name] || 0) + l.credited;
+      MILESTONES.forEach(function (m) { if (!out[m] && tot[l.name] >= m) out[m] = l.name; });
+    });
+    return out;
+  }
+  function badgesFor(name, d, upto) {
+    var all = upto ? d.logs.filter(function (l) { return l.walk <= upto && atDay(l) <= upto; }) : d.logs;
+    var logs = all.filter(function (l) { return l.name === name; });
+    var byDay = dayMap(name, { logs: all });
+    var run = longestRun(byDay, function () { return true; }), full = longestRun(byDay, function (v) { return v >= CAP; });
+    var days = Object.keys(byDay);
+    var comeback = days.some(function (w) { var prev = shiftIso(w, -1); return w > START && !byDay[prev] && days.some(function (x) { return x < prev; }); });
+    var f = firsts(all);
+    var list = [
+      ['🔥', 'On fire', '3 days in a row', run >= 3],
+      ['🗓️', 'Week warrior', '7 days in a row', run >= 7],
+      ['💪', 'Fortnight force', '14 days in a row', run >= 14],
+      ['🏁', 'Unstoppable', 'All 30 days', run >= 30],
+      ['💯', 'Perfect week', '10,000 on 7 days in a row', full >= 7],
+      ['☀️', 'Done by noon', '10,000 logged before noon', logs.some(function (l) { return atDay(l) === l.walk && atTime(l) < '12:00' && l.raw >= CAP; })],
+      ['🦉', 'Last-minute legend', 'Logged after 11:45 pm on the day', logs.some(function (l) { return atDay(l) === l.walk && atTime(l) >= '23:45'; })],
+      ['🚀', 'Overachiever', '15,000 or more in a day', logs.some(function (l) { return l.raw >= 15000; })],
+      ['🔁', 'Comeback kid', 'Back after a missed day', comeback]
+    ].map(function (b) { return { icon: b[0], title: b[1], desc: b[2], earned: !!b[3] }; });
+    MILESTONES.forEach(function (m) {
+      var w = f[m];
+      list.push({ icon: '🥇', title: 'First to ' + (m / 1000) + 'k', desc: w ? (w === name ? 'First to ' + fmt(m) : 'Taken by ' + w) : 'Up for grabs', earned: w === name });
+    });
+    return list;
+  }
+  function paceFor(p, d) {
+    var byDay = dayMap(p.name, d), done = daysDone(byDay), left = DAYS - done;
+    if (dayNum() < 1) { done = 0; left = DAYS; }
+    var avg = done ? p.steps / done : 0;
+    return { avg: Math.round(avg), projected: Math.min(DAYS * CAP, Math.round(p.steps + avg * left)), done: done };
+  }
+  function paceText(pc, mine, name) {
+    if (!pc.done || !pc.avg) return '';
+    return 'At this pace, ' + (mine ? 'you’ll' : esc(name) + ' will') + ' finish on about <b>' + fmt(pc.projected) + '</b>' +
+      (pc.projected >= TARGET ? ' and play free 🎟️' : ', ' + fmt(TARGET - pc.projected) + ' short of free play') + '.';
+  }
+  function insights(d, people) {
+    var n = dayNum(); if (n < 1 || !d.logs) return [];
+    var today = todayIST(), out = [], who = function (x) { return x === d.me ? 'You' : esc(x); };
+    if (n <= DAYS) {
+      var logged = {}; d.logs.forEach(function (l) { if (l.walk === today) logged[l.name] = 1; });
+      var pend = d.people.filter(function (p) { return !logged[p.name]; }).map(function (p) { return p.name === d.me ? 'you' : esc(p.name); });
+      var done = d.people.length - pend.length;
+      if (!pend.length) out.push(['🎉', 'Everyone has logged today. Rare. Beautiful. Take a bow.']);
+      else if (new Date().getHours() >= 18) out.push(['👀', '<b>' + done + ' of ' + d.people.length + '</b> logged today. Still waiting on ' + listTxt(pend) + '. Midnight is coming.']);
+      else out.push(['🌅', 'Day ' + n + ' is on. ' + (done ? done + ' already logged. ' : '') + 'Every step before midnight counts in full.']);
+    }
+    var yest = shiftIso(today, -1);
+    d.people.forEach(function (p) {
+      var a = badgesFor(p.name, d), b = badgesFor(p.name, d, yest);
+      a.forEach(function (x, i) { if (x.earned && !b[i].earned) out.push(['🏅', who(p.name) + ' just earned <b>' + x.title + '</b> ' + x.icon]); });
+    });
+    var pool = [];
+    var gaps = [];
+    for (var i = 1; i < people.length; i++) { var g = people[i - 1].steps - people[i].steps; if (g > 0) gaps.push([g, people[i - 1], people[i]]); }
+    gaps.sort(function (a, b) { return a[0] - b[0]; });
+    if (gaps.length) pool.push(['⚔️', 'Only <b>' + fmt(gaps[0][0]) + '</b> steps between ' + who(gaps[0][2].name) + ' and ' + who(gaps[0][1].name) + '. That is about ' + Math.max(1, Math.round(gaps[0][0] / 40)) + ' trips to the fridge.']);
+    var extra = {}, extraTot = 0;
+    d.logs.forEach(function (l) { var x = Math.max(0, l.raw - CAP); if (x) { extra[l.name] = (extra[l.name] || 0) + x; extraTot += x; } });
+    if (extraTot) {
+      var top = Object.keys(extra).sort(function (a, b) { return extra[b] - extra[a]; })[0];
+      pool.push(['🧢', '<b>' + fmt(extraTot) + '</b> steps walked beyond the 10,000 cap, never to be counted. Biggest donor: ' + who(top) + ' (' + fmt(extra[top]) + '). The cap thanks you for your service.']);
+    }
+    var lost = 0; d.logs.forEach(function (l) { if (l.late) lost += Math.min(l.raw, CAP) - l.credited; });
+    pool.push(lost ? ['🕛', 'Midnight has eaten <b>' + fmt(lost) + '</b> steps through late logs so far. It is undefeated.'] : ['🕛', 'Nobody has lost a single step to lateness yet. Midnight is starving.']);
+    var tot = people.reduce(function (s, p) { return s + p.steps; }, 0), km = tot * 0.762 / 1000;
+    if (tot) pool.push(['🗺️', 'Together you have walked about <b>' + fmt(Math.round(km)) + ' km</b>. That is ' + (km / 42.195).toFixed(1) + ' marathons, without the medals or the sponsors.']);
+    var big = d.logs.slice().sort(function (a, b) { return b.raw - a.raw; })[0];
+    if (big) pool.push(['🦵', 'Biggest single day so far: ' + who(big.name) + ' with <b>' + fmt(big.raw) + '</b> steps on ' + nice(big.walk) + (big.raw > CAP ? '. Only 10,000 counted, but the legs remember.' : '.')]);
+    var owl = d.logs.filter(function (l) { return atDay(l) === l.walk && atTime(l) >= '23:00'; }).sort(function (a, b) { return atTime(b) < atTime(a) ? -1 : 1; })[0];
+    if (owl) pool.push(['🦉', 'Latest same-day log so far: <b>' + fmt12(atTime(owl)) + '</b> by ' + who(owl.name) + '. Living on the edge.']);
+    var sl = people.map(function (p) { return [p.name, curStreak(p.name, d)]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    if (sl && sl[1] >= 2) pool.push(['🔥', who(sl[0]) + (sl[0] === d.me ? ' are' : ' is') + ' on a <b>' + sl[1] + '-day</b> streak. Who blinks first?']);
+    var onTrack = people.filter(function (p) {
+      var byDay = dayMap(p.name, d), dn = daysDone(byDay);
+      for (var k = 0; k < dn; k++) if (!(byDay[shiftIso(START, k)] >= CAP)) return false;
+      return true;
+    }).length;
+    pool.push(['🎟️', onTrack === people.length ? 'All ' + onTrack + ' of you can still play free. One short day ends the dream.' :
+      onTrack ? '<b>' + onTrack + ' of ' + people.length + '</b> can still play free. One short day ends the dream.' : 'Free play is gone for everyone. Now it is purely for glory and the prize.']);
+    if (n <= DAYS) pool.push(['⏳', '<b>' + (DAYS - n + 1) + '</b> day' + (DAYS - n + 1 === 1 ? '' : 's') + ' to go, counting today. The winner takes Rs 2,000 from each of the others. Hydrate.']);
+    pool.sort(function (a, b) { return hashS(a[1] + today) - hashS(b[1] + today); });
+    return out.concat(pool).slice(0, 5);
+  }
+
+  /* ---------- Cheers ---------- */
+  var CHEER_SET = ['👏', '🔥', '😂'];
+  function cheerBar(l) {
+    var c = l.cheers || {}, own = l.name === D.me;
+    var btns = CHEER_SET.map(function (e) {
+      var w = c[e] || [], on = !!D.me && w.indexOf(D.me) >= 0;
+      if (own && !w.length) return '';
+      return '<button class="ch' + (on ? ' on' : '') + (own ? ' own' : '') + '" data-cheer="' + e + '" data-id="' + esc(l.id) + '" title="' + esc(w.join(', ')) + '">' + e + (w.length ? '<b>' + w.length + '</b>' : '') + '</button>';
+    }).join('');
+    return btns ? '<div class="cheers">' + btns + '</div>' : '';
+  }
+  function refreshViews() { renderFeed(); if (currentView === 'me' && profileName) renderProfile(); }
+  function cheerAct(btn) {
+    var id = btn.getAttribute('data-id'), e = btn.getAttribute('data-cheer');
+    var l = D.logs.filter(function (x) { return x.id === id; })[0]; if (!l) return;
+    var w = (l.cheers || {})[e] || [];
+    if (l.name === D.me) { toast(e + ' from ' + listTxt(w)); return; }
+    if (!D.me) { openSignin(); return; }
+    l.cheers = l.cheers || {};
+    var arr = l.cheers[e] = w.slice(), at = arr.indexOf(D.me);
+    if (at >= 0) arr.splice(at, 1); else arr.push(D.me);
+    if (!arr.length) delete l.cheers[e];
+    refreshViews();
+    if (!LIVE) return;
+    api('cheer', { key: KEY, id: id, emoji: e }).then(function (d) { render(d); }).catch(function (err) { toast(errMsg(err, 'Could not send the cheer.')); load(); });
+  }
+
+  /* ---------- Saving screen ---------- */
+  var busyTimer = 0;
+  function showBusy(title, msgs) {
+    document.getElementById('busy').hidden = false;
+    document.getElementById('busyT').textContent = title;
+    var el = document.getElementById('busyS'), i = 0; el.textContent = msgs[0];
+    clearInterval(busyTimer); busyTimer = setInterval(function () { i = Math.min(i + 1, msgs.length - 1); el.textContent = msgs[i]; }, 1800);
+  }
+  function hideBusy() { document.getElementById('busy').hidden = true; clearInterval(busyTimer); }
+  function newBadges(name, before, after) {
+    var a = badgesFor(name, before), b = badgesFor(name, after);
+    return b.filter(function (x, i) { return x.earned && !a[i].earned; });
+  }
+
+  /* ---------- Share card: a picture of the standings for the group chat ---------- */
+  var card = null;
+  function loadImg(src) { return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); }
+  function circleImg(g, im, p, x, y, r) {
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.closePath(); g.clip();
+    if (im) {
+      var s = Math.max((2 * r) / im.width, (2 * r) / im.height), w = im.width * s, hh = im.height * s;
+      g.drawImage(im, x - w / 2, y - hh / 2, w, hh);
+    } else {
+      var hsh = 0; for (var i = 0; i < p.name.length; i++) hsh = (hsh * 31 + p.name.charCodeAt(i)) >>> 0;
+      g.fillStyle = PALETTE[hsh % PALETTE.length]; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      g.fillStyle = '#18181A'; g.font = '800 ' + Math.round(r * 0.8) + 'px ' + CARD_FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name.slice(0, 1).toUpperCase(), x, y + 2); g.textBaseline = 'alphabetic';
+    }
+    g.restore();
+  }
+  function roundRect(g, x, y, w, hh, r, fill) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fill; g.fill(); }
+  function wrapText(g, text, x, y, maxW, lineH) {
+    var words = text.split(' '), line = '', lines = [];
+    words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+    if (line) lines.push(line);
+    lines.slice(0, 4).forEach(function (l, i) { g.fillText(l, x, y + i * lineH); });
+  }
+  var CARD_FONT = '"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  function buildCard() {
+    var d = D, people = ranked(d), n = Math.max(1, Math.min(DAYS, dayNum()));
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), F = CARD_FONT;
+    return Promise.all(people.map(function (p) { return loadImg(p.avatar); })).then(function (ims) {
+      var img = {}; people.forEach(function (p, i) { img[p.name] = ims[i]; });
+      g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, W, H);
+      g.textAlign = 'center';
+      g.fillStyle = '#C6F05A'; g.font = '800 34px ' + F; g.fillText('THE GREAT WALK', W / 2, 92);
+      g.fillStyle = '#F5F5F6'; g.font = '800 70px ' + F; g.fillText('Day ' + n + ' standings', W / 2, 178);
+      g.fillStyle = '#9B9BA2'; g.font = '600 30px ' + F; g.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), W / 2, 228);
+      var leaders = people.filter(function (p) { return p.rank === 1; }), sole = leaders.length === 1 && leaders[0].steps > 0;
+      var top = people.slice(0, 3), slots = [[top[1], W / 2 - 320, 520, 105], [top[0], W / 2, 460, 135], [top[2], W / 2 + 320, 520, 105]];
+      slots.forEach(function (s, idx) {
+        var p = s[0]; if (!p) return;
+        var x = s[1], y = s[2], r = s[3];
+        g.beginPath(); g.arc(x, y, r + 9, 0, Math.PI * 2); g.fillStyle = idx === 1 ? '#C6F05A' : '#34343A'; g.fill();
+        circleImg(g, img[p.name], p, x, y, r);
+        if (idx === 1 && sole) {
+          var cx = x, cy = y - r - 28;
+          g.fillStyle = '#C6F05A'; g.beginPath();
+          [[-50, 0], [-50, -42], [-25, -16], [0, -54], [25, -16], [50, -42], [50, 0]].forEach(function (q, i) { if (i) g.lineTo(cx + q[0], cy + q[1]); else g.moveTo(cx + q[0], cy + q[1]); });
+          g.closePath(); g.fill(); g.fillRect(cx - 50, cy + 4, 100, 12);
+        }
+        g.beginPath(); g.arc(x, y + r, 30, 0, Math.PI * 2); g.fillStyle = '#2D3712'; g.fill();
+        g.fillStyle = '#C6F05A'; g.font = '800 30px ' + F; g.fillText(String(p.rank), x, y + r + 11);
+        g.fillStyle = p.name === d.me ? '#C6F05A' : '#F5F5F6'; g.font = '800 40px ' + F; g.fillText(p.name, x, y + r + 86);
+        g.fillStyle = '#9B9BA2'; g.font = '600 30px ' + F; g.fillText(fmt(p.steps) + ' steps', x, y + r + 128);
+      });
+      var y = 850;
+      people.slice(3).forEach(function (p) {
+        roundRect(g, 90, y, W - 180, 96, 24, p.name === d.me ? '#4C5A1A' : '#26262A');
+        g.textAlign = 'left'; g.fillStyle = '#9B9BA2'; g.font = '800 34px ' + F; g.fillText(String(p.rank), 130, y + 60);
+        circleImg(g, img[p.name], p, 220, y + 48, 34);
+        g.fillStyle = '#F5F5F6'; g.font = '700 36px ' + F; g.fillText(p.name, 280, y + 61);
+        g.textAlign = 'right'; g.fillStyle = '#C9C9CE'; g.font = '600 32px ' + F; g.fillText(fmt(p.steps) + ' steps', W - 130, y + 60);
+        g.textAlign = 'center'; y += 114;
+      });
+      var tie = leaders.length > 1 && leaders[0].steps ? (leaders.length === people.length ? 'Everyone' : leaders.length + ' people') + ' tied at the top on ' + fmt(leaders[0].steps) + '.' : '';
+      var ins = insights(d, people).filter(function (i) { return ['👀', '🌅', '🎉'].indexOf(i[0]) < 0; })[0];
+      var line = tie || (ins ? ins[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') : '');
+      if (line) { g.fillStyle = '#C6F05A'; g.font = '700 32px ' + F; wrapText(g, line, W / 2, Math.max(y + 50, 1120), W - 200, 44); }
+      g.fillStyle = '#6E6E73'; g.font = '600 26px ' + F; g.fillText('cariappakishen.github.io/the-great-walk', W / 2, H - 46);
+      return new Promise(function (res) { c.toBlob(res, 'image/png'); });
+    }).then(function (blob) {
+      card = { blob: blob, file: new File([blob], 'great-walk-day-' + n + '.png', { type: 'image/png' }), url: URL.createObjectURL(blob), n: n };
+      return card;
+    });
+  }
+  function openCard() {
+    if (!D) return;
+    var btn = document.getElementById('shareBtn'); if (btn) { btn.disabled = true; btn.lastChild.textContent = ' Making the picture...'; }
+    buildCard().then(function (cd) {
+      var lb = document.getElementById('lb'), img = document.getElementById('lbImg');
+      img.src = cd.url; img.style.visibility = 'visible'; lbWant = '';
+      var canShare = !!(navigator.canShare && navigator.canShare({ files: [cd.file] }));
+      document.getElementById('lbCap').innerHTML = 'Day ' + cd.n + ' standings<div class="lb-adm lb-btns">' +
+        (canShare ? '<button class="btn" onclick="shareNow()">Share</button>' : '') + '<button class="btn ghost" onclick="saveCard()">Save image</button></div>';
+      lb.hidden = false;
+    }).catch(function () { toast('Could not make the picture. Try again.'); }).then(function () {
+      var b = document.getElementById('shareBtn'); if (b) { b.disabled = false; b.lastChild.textContent = ' Share today’s standings'; }
+    });
+  }
+  function shareNow() { if (card) navigator.share({ files: [card.file], title: 'The Great Walk', text: 'Day ' + card.n + ' standings' }).catch(function () {}); }
+  function saveCard() { if (!card) return; var a = document.createElement('a'); a.href = card.url; a.download = card.file.name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved. Post it in the group!'); }
+
   function ranked(d) {
     var last = {};
     d.logs.forEach(function (l) { var t = l.at || ''; if (t && (!last[l.name] || t > last[l.name])) last[l.name] = t; });
@@ -531,7 +833,7 @@
       (l.ov === 'On-time' ? '<span class="tag ok">Counted on time</span>' : '') +
       (l.checked ? '<span class="tag ok">Checked by organiser</span>' : '<span class="tag">Awaiting check</span>');
     return '<div class="post' + (l.name === me ? ' me' : '') + '"><div><div class="who" data-p="' + esc(l.name) + '">' + avatar(byName[l.name] || { name: l.name }) + (l.name === me ? 'You' : esc(l.name)) + '</div>' +
-      '<div class="when">Logged ' + esc(l.sent) + '</div><div class="nums"><b>' + fmt(l.credited) + '</b><span>credited' + (l.raw !== l.credited ? ' of ' + fmt(l.raw) : '') + '</span></div><div class="tags">' + tags + '</div>' + (D.admin ? adminBar(l) : '') + '</div>' +
+      '<div class="when">Logged ' + esc(l.sent) + '</div><div class="nums"><b>' + fmt(l.credited) + '</b><span>credited' + (l.raw !== l.credited ? ' of ' + fmt(l.raw) : '') + '</span></div><div class="tags">' + tags + '</div>' + cheerBar(l) + (D.admin ? adminBar(l) : '') + '</div>' +
       (l.shot ? '<img class="shot" src="' + esc(l.shot) + '" alt="Screenshot" data-shot="' + i + '">' : '<div class="shot" data-shot="' + i + '">Tap to<br>view</div>') + '</div>';
   }
 
@@ -563,6 +865,8 @@
   document.addEventListener('click', function (e) {
     var a = e.target.closest ? e.target.closest('[data-act]') : null;
     if (a) { e.stopPropagation(); if (D && D.admin) adminAct(a); return; }
+    var ch = e.target.closest ? e.target.closest('[data-cheer]') : null;
+    if (ch) { if (D) cheerAct(ch); return; }
     var s = e.target.closest ? e.target.closest('[data-shot]') : null;
     if (s) { openShot(Number(s.getAttribute('data-shot'))); return; }
     var p = e.target.closest ? e.target.closest('[data-p]') : null;
@@ -637,6 +941,10 @@
     var goal = !left ? '<b>' + (mine ? 'You play' : esc(name) + ' plays') + ' free!</b> 300,000 reached.' :
       need > CAP ? 'Free play is out of reach now: it would need ' + fmt(need) + ' a day and only 10,000 count.' :
       '<b>' + fmt(left) + '</b> to go. That is about <b>' + fmt(need) + '</b> a day for the ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left.';
+    var pc = paceFor(p, D), pt = paceText(pc, mine, name); if (left && pt) goal += '<br>' + pt;
+    var bds = badgesFor(name, D), got = bds.filter(function (b) { return b.earned; }).length;
+    var badgeCard = '<div class="card"><div class="t">Badges <span>' + got + ' of ' + bds.length + '</span></div><div class="badges">' +
+      bds.map(function (b) { return '<div class="bd' + (b.earned ? '' : ' off') + '"><i>' + b.icon + '</i><b>' + b.title + '</b><small>' + esc(b.desc) + '</small></div>'; }).join('') + '</div></div>';
     var lateN = logs.filter(function (l) { return l.late; }).length, capN = logs.filter(function (l) { return l.capped; }).length, waitN = logs.filter(function (l) { return !l.checked; }).length;
     var pay = p.paidOn ? 'Paid ' + p.paidOn + (p.lateFee ? ', Rs ' + fmt(p.lateFee) + ' late fee' : ', on time') : 'Not paid yet, late fee so far Rs ' + fmt(p.lateFee);
     var byName = {}; D.people.forEach(function (x) { byName[x.name] = x; });
@@ -648,6 +956,7 @@
       '<div class="stat"><span>Streak</span><b>' + streak + '</b><small>day' + (streak === 1 ? '' : 's') + ' in a row</small></div></div>' +
       '<div class="card"><div class="t">30-day walk <span>' + Object.keys(byDay).length + ' of ' + n + ' days logged</span></div><div class="strip">' + strip + '</div>' +
       '<div class="legend"><span><em style="background:var(--lime)"></em>10,000</span><span><em style="background:var(--you-bg)"></em>Under 10,000</span><span><em style="background:var(--warn-bg)"></em>Missed</span><span><em style="border:1.5px dashed var(--track)"></em>To come</span></div></div>' +
+      badgeCard +
       '<div class="card"><div class="t">Free-play goal <span>' + Math.min(100, p.steps / TARGET * 100).toFixed(1) + '%</span></div><div class="bar"><i style="width:' + Math.min(100, p.steps / TARGET * 100) + '%"></i></div><div class="note">' + goal + '</div></div>' +
       '<div class="card"><div class="t">The race</div><div class="note" style="margin-top:6px">' + race + '</div></div>' +
       '<div class="card"><div class="kv"><span>Late entries (10% off)</span>' + lateN + '</div><div class="kv"><span>Days over 10,000</span>' + capN + '</div><div class="kv"><span>Awaiting a check</span>' + waitN + '</div><div class="kv"><span>Buy-in</span>' + esc(pay) + '</div></div>';
@@ -688,11 +997,12 @@
         if (!LIVE) {
           D.people.forEach(function (p) { if (p.name === D.me) p.avatar = small; }); render(D); toast('Photo updated (preview)'); return;
         }
-        toast('Saving your photo...');
+        showBusy('Updating your photo', ['Uploading your photo', 'Making you look good', 'Updating your profile']);
         api('avatar', { key: KEY, photo: big, small: small }).then(function (d) {
+          hideBusy();
           d.people.forEach(function (p) { if (p.name === d.me && p.avatarPath) IMG[p.avatarPath] = small; });
           saveImages(d); render(d); toast('Photo updated');
-        }).catch(function (err) { toast(errMsg(err, 'Could not save the photo. Check your connection.')); });
+        }).catch(function (err) { hideBusy(); toast(errMsg(err, 'Could not save the photo. Check your connection.')); });
       };
       img.onerror = function () { toast('That file is not a picture'); };
       img.src = r.result;
@@ -855,14 +1165,19 @@
     var who = target(), walk = logIso, sm = smallCopy, ot = document.getElementById('onTime');
     var wasUpdate = D.logs.some(function (l) { return l.name === who && l.walk === walk; });
     saving = true; updateCalc();
+    showBusy(wasUpdate ? 'Updating the steps' : who !== D.me ? 'Logging for ' + who : 'Saving your steps',
+      ['Uploading the screenshot', 'Counting every step', 'Updating the leaderboard', 'Almost there. Google likes to take its time.']);
+    var before = D;
     api('log', { key: KEY, walk: walk, steps: steps, photo: photo, small: sm, forName: who !== D.me ? who : '', onTime: !!(ot && ot.checked) }).then(function (d) {
       var mine = d.logs.filter(function (l) { return l.name === who && l.walk === walk; })[0];
       if (mine && mine.shotPath && sm) IMG[mine.shotPath] = sm;
       saving = false; photo = ''; smallCopy = ''; document.getElementById('stepsIn').value = ''; document.getElementById('file').value = '';
-      logIso = ''; logFor = ''; saveImages(d); render(d); go('feed');
-      toast(wasUpdate ? 'Updated! The new count replaces the old one' : who !== D.me ? 'Logged for ' + who : 'Logged! Thanks for walking');
+      var fresh = newBadges(who, before, d);
+      logIso = ''; logFor = ''; saveImages(d); render(d); go('feed'); hideBusy();
+      toast(fresh.length ? fresh[0].icon + ' New badge' + (who !== D.me ? ' for ' + who : '') + ': ' + fresh[0].title + '!' :
+        wasUpdate ? 'Updated! The new count replaces the old one' : who !== D.me ? 'Logged for ' + who : 'Logged! Thanks for walking');
     }).catch(function (e) {
-      saving = false; updateCalc(); toast(errMsg(e, 'Could not save. Check your connection and try again.'));
+      hideBusy(); saving = false; updateCalc(); toast(errMsg(e, 'Could not save. Check your connection and try again.'));
     });
   };
   function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 3200); }
