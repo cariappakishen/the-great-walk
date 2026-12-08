@@ -444,6 +444,37 @@
   @keyframes gwspin { to { transform: rotate(360deg); } }
   .side:active, .chk:active { transform: scale(.95); }
   .side { transition: transform .12s ease; }
+  /* Full-screen view: picture on top, a sheet of actions below */
+  .lb { justify-content: flex-start; padding: 0; background: rgba(8,8,9,.97); }
+  .lb-x { top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 42px; height: 42px; z-index: 2; display: grid; place-items: center; padding: 0;
+    background: rgba(18,18,20,.72); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 4px 16px rgba(0,0,0,.45); font-size: 0; }
+  .lb-x svg { width: 18px; height: 18px; }
+  .lb-pic { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; padding: calc(70px + env(safe-area-inset-top)) 20px 16px; }
+  .lb-pic img { width: 100%; height: 100%; max-height: none; object-fit: contain; border-radius: 0; filter: drop-shadow(0 10px 30px rgba(0,0,0,.5)); }
+  .lb-pic.loading.empty { margin: 0 auto; }
+  .lb-cap { flex: 0 0 auto; width: 100%; max-width: 440px; box-sizing: border-box; margin: 0; background: #141416; border-radius: 28px 28px 0 0; padding: 18px 20px calc(16px + env(safe-area-inset-bottom)); text-align: left; box-shadow: 0 -10px 30px rgba(0,0,0,.35); }
+  .lb-cap .who-l { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .lb-cap .who-l b { font-size: 16px; font-weight: 800; color: #F5F5F6; }
+  .lb-cap .who-l span { font-size: 15px; font-weight: 800; color: #C6F05A; white-space: nowrap; }
+  .lb-cap small { text-align: left; margin-top: 3px; }
+  .lb-cap .lb-adm { margin-top: 0; display: block; }
+  .lb-acts { width: 100%; margin: 16px 0 0; gap: 8px; }
+  .lb-acts .row2 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 10px; font-size: 14px; border-radius: 16px; }
+  .lb-acts .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .lb-flags { width: 100%; margin: 12px 0 0; }
+  .lb-note { text-align: center; margin-top: 4px; }
+  .lb-cap #lbAdm { margin-top: 12px; display: flex; justify-content: center; }
+
+  /* Feed card: time top right, shorter status tile with line icons */
+  .p-main { display: block; padding: 14px 16px; }
+  .p-top { margin-bottom: 2px; }
+  .p-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .p-row > div:first-child { min-width: 0; flex: 1; }
+  .side { min-height: 0; width: 84px; height: 56px; flex: 0 0 84px; padding: 6px 4px; gap: 3px; border-radius: 16px; }
+  .side i { display: grid; place-items: center; }
+  .side svg { width: 18px; height: 18px; }
+  .side b { font-size: 11px; letter-spacing: .01em; }
+  .side small { font-size: 9px; max-width: 76px; margin-top: -1px; }
 </style>
 </head>
 <body data-theme="dark">
@@ -536,7 +567,7 @@
   </svg>
   <div class="busy-t" id="busyT">Saving</div><div class="busy-s" id="busyS"></div>
 </div></div>
-<div class="lb" id="lb" hidden><button class="lb-x" id="lbX" aria-label="Close">&times;</button><div class="lb-pic" id="lbPic"><img id="lbImg" alt="Screenshot"><div class="lb-wait"><div class="lb-ring"></div><span id="lbWaitTxt">Loading screenshot…</span></div></div><div class="lb-cap" id="lbCap"></div></div>
+<div class="lb" id="lb" hidden><button class="lb-x" id="lbX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="lb-pic" id="lbPic"><img id="lbImg" alt="Screenshot"><div class="lb-wait"><div class="lb-ring"></div><span id="lbWaitTxt">Loading screenshot…</span></div></div><div class="lb-cap" id="lbCap"></div></div>
 <div class="si" id="si" hidden><div class="si-card" id="siBody"></div></div>
 <script>
   var START = '2026-12-07', DAYS = 30, TARGET = 300000, CAP = 10000;
@@ -1065,6 +1096,13 @@
     var l = t.hasAttribute('data-check') ? D.logs.filter(function (x) { return x.id === t.getAttribute('data-check'); })[0] : D.logs[Number(t.getAttribute('data-shot'))];
     if (l && l.shotPath && l.id && LIVE) fullGet(l).catch(function () {});
   }, { passive: true });
+  var ICO = {
+    scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>',
+    wait: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4.5"/><path d="M5 4.5h11l-2 4 2 4H5"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
   function orgName() { var a = (D && D.admins) || []; return a.length ? listTxt(a) : 'an organiser'; }
   var feedOpen = '';
   function feedToggle(card) {
@@ -1110,21 +1148,21 @@
     var fl = l.flags || [];
     if (!l.checked && fl.length) {
       side = '<button class="side flag"' + (l.shotPath ? ' data-shot="' + i + '"' : ' data-tip="' + esc('⚠️ Flagged|' + fl.map(function (x) { return x.by + ': ' + x.note; }).join('. ')) + '"') +
-        '><i>⚠️</i><b>Flagged</b><small>' + (fl.length === 1 ? esc(fl[0].by === me ? 'You' : fl[0].by) : fl.length + ' notes') + '</small></button>';
+        '><i>' + ICO.flag + '</i><b>Flagged</b><small>' + (fl.length === 1 ? esc(fl[0].by === me ? 'You' : fl[0].by) : fl.length + ' notes') + '</small></button>';
     } else if (l.checked) {
       var by = l.checkedBy ? (l.checkedBy === me ? 'You' : l.checkedBy) : '';
       side = '<button class="side ok"' + (D.admin ? ' data-uncheck="' + esc(l.id) + '"' : ' data-tip="' + esc('✓ Verified|' + (by ? 'By ' + by + '. ' : '') + 'The screenshot has been removed.') + '"') +
-        '><i>✓</i><b class="lbl">Verified</b>' + (by ? '<small>' + esc(by) + '</small>' : '') + '</button>';
+        '><i>' + ICO.ok + '</i><b class="lbl">Verified</b>' + (by ? '<small>' + esc(by) + '</small>' : '') + '</button>';
     } else if (me && !own) {
-      side = '<button class="side go" data-check="' + esc(l.id) + '"><i>🔍</i><b>Check</b></button>';
+      side = '<button class="side go" data-check="' + esc(l.id) + '">' + '<i>' + ICO.scan + '</i><b>Check</b></button>';
     } else {
       side = '<button class="side wait"' + (l.shotPath ? ' data-shot="' + i + '"' : ' data-tip="' + esc('⏳ Waiting for a check|Someone else checks it, then the screenshot is removed.') + '"') +
-        '><i>⏳</i><b>Waiting</b><small>' + (own ? 'for a check' : 'to be checked') + '</small></button>';
+        '><i>' + ICO.wait + '</i><b>Waiting</b></button>';
     }
-    return '<div class="post2' + (own ? ' me' : '') + (feedOpen === l.id ? ' open' : '') + '" data-id="' + esc(l.id) + '"><div class="p-main"><div>' +
+    return '<div class="post2' + (own ? ' me' : '') + (feedOpen === l.id ? ' open' : '') + '" data-id="' + esc(l.id) + '"><div class="p-main">' +
       '<div class="p-top"><span class="who" data-p="' + esc(l.name) + '">' + avatar(byName[l.name] || { name: l.name }) + (own ? 'You' : esc(l.name)) + '</span><span class="when">' + esc(l.sent) + '</span></div>' +
-      '<div class="p-num"><b>' + fmt(l.credited) + '</b>' + (l.raw !== l.credited ? '<span class="of">of ' + fmt(l.raw) + '</span>' : '') + icons + '</div>' +
-      '<div class="p-bot">' + cheerBar(l) + '</div></div>' + side + '</div>' +
+      '<div class="p-row"><div><div class="p-num"><b>' + fmt(l.credited) + '</b>' + (l.raw !== l.credited ? '<span class="of">of ' + fmt(l.raw) + '</span>' : '') + icons + '</div>' +
+      '<div class="p-bot">' + cheerBar(l) + '</div></div>' + side + '</div></div>' +
       '<span class="p-hint"></span><div class="p-more"><div>' + logFacts(l) + '</div></div></div>';
   }
 
@@ -1223,7 +1261,7 @@
     var l = D && D.logs[i]; if (!l) return;
     var lb = document.getElementById('lb');
     flagForm = '';
-    document.getElementById('lbCap').innerHTML = esc(l.name === D.me ? 'You' : l.name) + ', ' + fmt(l.raw) + ' steps<small>Walked ' + nice(l.walk) + '. Logged ' + esc(l.sent) + '</small>' +
+    document.getElementById('lbCap').innerHTML = '<div class="who-l"><b>' + esc(l.name === D.me ? 'You' : l.name) + '</b><span>' + fmt(l.raw) + ' steps</span></div><small>Walked ' + nice(l.walk) + '. Logged ' + esc(l.sent) + '</small>' +
       '<div class="lb-adm" id="lbActs">' + lbActs(l) + '</div>' +
       (D.admin ? '<div class="lb-adm" id="lbAdm">' + adminBar(l).replace('class="adm"', 'class="adm" style="justify-content:center;margin:0"') + '</div>' : '');
     document.getElementById('lbWaitTxt').textContent = 'Loading screenshot…'; document.querySelector('#lbPic .lb-ring').style.display = '';
@@ -1256,13 +1294,12 @@
     }
     if (own) return notes + (fl.length ? '<div class="lb-note">Fix it by logging this day again.</div>' : '') + '<div class="lb-acts">' + skip + '</div>';
     var canVerify = !fl.length || D.admin;
-    var acts = '<div class="lb-acts">' +
-      (canVerify ? '<button class="btn" style="width:100%" data-checknow="' + id + '">✓ Verified</button>' : '') +
-      '<div class="row2">' +
-      (mineF ? '<button class="btn ghost" data-flagback="' + id + '">Take my flag back</button>' : '<button class="btn warnb" data-flagopen="' + id + '">⚠️ Something\'s off</button>') +
-      (D.admin && fl.length ? '<button class="btn ghost" data-flagclear="' + id + '">Clear flags</button>' : '') + '</div>' +
+    var acts = '<div class="lb-acts"><div class="row2">' +
+      (mineF ? '<button class="btn ghost" data-flagback="' + id + '">Take my flag back</button>' : '<button class="btn warnb" data-flagopen="' + id + '">' + ICO.flag + 'Something\'s off</button>') +
+      (D.admin && fl.length ? '<button class="btn ghost" data-flagclear="' + id + '">Clear flags</button>' : '') +
+      (canVerify ? '<button class="btn" data-checknow="' + id + '">' + ICO.tick + 'Verify</button>' : '') + '</div>' +
       skip + '</div>';
-    return notes + acts + (canVerify ? '<div class="lb-note">🗑️ Verified removes the screenshot</div>' : '<div class="lb-note">Flagged entries are verified by ' + esc(orgName()) + '.</div>');
+    return notes + acts + (canVerify ? '<div class="lb-note">Verifying removes the screenshot</div>' : '<div class="lb-note">Flagged entries are verified by ' + esc(orgName()) + '.</div>');
   }
   function lbRedraw(id) { var l = D.logs.filter(function (x) { return x.id === id; })[0], el = document.getElementById('lbActs'); if (l && el) el.innerHTML = lbActs(l); }
   function flagSend(id, note, value) {
@@ -1296,7 +1333,7 @@
     if ((t = e.target.closest('[data-flagclear]'))) { e.stopPropagation(); flagSend(t.getAttribute('data-flagclear'), '', 'clear'); return; }
   }, true);
   function closeShot() { document.getElementById('lb').hidden = true; lbWant = ''; }
-  document.getElementById('lb').onclick = function (e) { if (e.target.closest && e.target.closest('.lb-adm')) return; closeShot(); };
+  document.getElementById('lb').onclick = function (e) { if (e.target.closest && e.target.closest('.lb-cap')) return; closeShot(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (flagForm) { var fid = flagForm; flagForm = ''; lbRedraw(fid); } else closeShot(); } });
 
   /* Profile: anyone's stats; your own adds photo change, PIN resets and organisers (organisers only) and sign out */
