@@ -418,6 +418,21 @@
   .fact.wide { grid-column: 1 / -1; }
   .p-hint { display: block; width: 28px; height: 4px; border-radius: 4px; background: var(--track); margin: -6px auto 8px; transition: opacity .2s; }
   .post2.open .p-hint { opacity: 0; }
+  /* Checking choices and flags */
+  .side.flag { background: var(--warn-bg); color: var(--warn); }
+  .lb-acts { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; width: min(320px, 86vw); margin-left: auto; margin-right: auto; }
+  .lb-acts .row2 { display: flex; gap: 10px; width: 100%; }
+  .lb-acts .row2 .btn { flex: 1; }
+  .btn.ghost { background: #2A2A2E; color: #F5F5F6; }
+  .btn.warnb { background: #3A2A12; color: #F4B860; }
+  .lb-skip { border: 0; background: none; color: #9B9BA2; font: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
+  .lb-flags { width: min(320px, 86vw); margin: 12px auto 0; text-align: left; }
+  .lb-flag { background: #2A2116; color: #F4D9A8; border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 600; line-height: 1.4; margin-top: 6px; }
+  .lb-flag b { color: #F4B860; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .fchip { border: 0; background: #2A2A2E; color: #F5F5F6; font: inherit; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+  .fchip.on { background: #F4B860; color: #18181A; }
+  .fnote { width: 100%; box-sizing: border-box; background: #1E1E21; color: #F5F5F6; border: 1px solid #34343A; border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 13px; resize: none; }
 </style>
 </head>
 <body data-theme="dark">
@@ -1067,6 +1082,7 @@
       return e + ' ' + ch[e].map(function (n) { return n === D.me ? 'You' : esc(n); }).join(', ');
     });
     f.push(['💬', cl.length ? cl.join('&nbsp;&nbsp;') : (l.name === D.me ? 'No cheers yet' : 'No cheers yet. Be the first.'), 'wide']);
+    (l.flags || []).forEach(function (x) { f.unshift(['⚠️', '<b>' + esc(x.by === D.me ? 'You' : x.by) + ':</b> ' + esc(x.note), 'wide']); });
     return '<div class="facts">' + f.map(function (x) { return '<div class="fact' + (x[2] ? ' ' + x[2] : '') + '"><em>' + x[0] + '</em><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
   }
   function postHtml(l, byName) {
@@ -1074,7 +1090,11 @@
     var icons = (l.late ? '<span class="pi warn" data-tip="' + esc('Late entry|Logged after the day, so 10% comes off.') + '">-10%</span>' : '') +
       (l.ov === 'On-time' ? '<span class="pi" data-tip="' + esc('⏰ Counted on time|By ' + org + '.') + '">⏰</span>' : '');
     var side;
-    if (l.checked) {
+    var fl = l.flags || [];
+    if (!l.checked && fl.length) {
+      side = '<button class="side flag"' + (l.shotPath ? ' data-shot="' + i + '"' : ' data-tip="' + esc('⚠️ Flagged|' + fl.map(function (x) { return x.by + ': ' + x.note; }).join('. ')) + '"') +
+        '><i>⚠️</i><b>Flagged</b><small>' + (fl.length === 1 ? esc(fl[0].by === me ? 'You' : fl[0].by) : fl.length + ' notes') + '</small></button>';
+    } else if (l.checked) {
       var by = l.checkedBy ? (l.checkedBy === me ? 'You' : l.checkedBy) : '';
       side = '<button class="side ok"' + (D.admin ? ' data-uncheck="' + esc(l.id) + '"' : ' data-tip="' + esc('✓ Verified|' + (by ? 'By ' + by + '. ' : '') + 'The screenshot has been removed.') + '"') +
         '><i>✓</i><b class="lbl">Verified</b>' + (by ? '<small>' + esc(by) + '</small>' : '') + '</button>';
@@ -1163,9 +1183,9 @@
     var l = D && D.logs[i]; if (!l) return;
     var lb = document.getElementById('lb'), img = document.getElementById('lbImg');
     img.src = l.shot || ''; img.style.visibility = l.shot ? 'visible' : 'hidden';
-    var canCheck = !!D.me && !l.checked && l.name !== D.me;
+    flagForm = '';
     document.getElementById('lbCap').innerHTML = esc(l.name === D.me ? 'You' : l.name) + ', ' + fmt(l.raw) + ' steps<small>Walked ' + nice(l.walk) + '. Logged ' + esc(l.sent) + '</small>' +
-      (canCheck ? '<div class="lb-adm lb-btns"><button class="btn" data-checknow="' + esc(l.id) + '">✓ Verified</button></div><div class="lb-note">🗑️ The screenshot is deleted once checked</div>' : '') +
+      '<div class="lb-adm" id="lbActs">' + lbActs(l) + '</div>' +
       (D.admin ? '<div class="lb-adm" id="lbAdm">' + adminBar(l).replace('class="adm"', 'class="adm" style="justify-content:center;margin:0"') + '</div>' : '');
     lb.hidden = false; lbWant = l.id || '';
     if (!l.id) return;
@@ -1177,9 +1197,63 @@
       if (lbWant === l.id && !lb.hidden) { img.src = url; img.style.visibility = 'visible'; }
     }).catch(function () {});
   }
+  /* What the person looking at a screenshot can do with it */
+  var flagForm = '', FLAG_REASONS = ["Steps don't match", 'Wrong date', "Can't read it", 'Not a step count'];
+  function lbActs(l) {
+    var me = D.me, fl = l.flags || [], mineF = fl.filter(function (x) { return x.by === me; })[0], own = l.name === me, id = esc(l.id);
+    var notes = fl.length ? '<div class="lb-flags">' + fl.map(function (x) { return '<div class="lb-flag">⚠️ <b>' + esc(x.by === me ? 'You' : x.by) + ':</b> ' + esc(x.note) + '</div>'; }).join('') + '</div>' : '';
+    var skip = '<button class="lb-skip" data-lbclose>Not now</button>';
+    if (!me || l.checked) return notes;
+    if (flagForm === l.id) {
+      return notes + '<div class="lb-acts"><div class="fchips">' + FLAG_REASONS.map(function (r) { return '<button class="fchip" data-fchip="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
+        '<textarea class="fnote" id="fnote" rows="2" maxlength="160" placeholder="Anything to add? (optional)"></textarea>' +
+        '<div class="row2"><button class="btn ghost" data-flagcancel>Back</button><button class="btn warnb" data-flagsend="' + id + '">Send</button></div>' +
+        '<div class="lb-note" style="margin-top:0">Everyone sees your note with the screenshot.</div></div>';
+    }
+    if (own) return notes + (fl.length ? '<div class="lb-note">Fix it by logging this day again.</div>' : '') + '<div class="lb-acts">' + skip + '</div>';
+    var canVerify = !fl.length || D.admin;
+    var acts = '<div class="lb-acts">' +
+      (canVerify ? '<button class="btn" style="width:100%" data-checknow="' + id + '">✓ Verified</button>' : '') +
+      '<div class="row2">' +
+      (mineF ? '<button class="btn ghost" data-flagback="' + id + '">Take my flag back</button>' : '<button class="btn warnb" data-flagopen="' + id + '">⚠️ Something\'s off</button>') +
+      (D.admin && fl.length ? '<button class="btn ghost" data-flagclear="' + id + '">Clear flags</button>' : '') + '</div>' +
+      skip + '</div>';
+    return notes + acts + (canVerify ? '<div class="lb-note">🗑️ Verified removes the screenshot</div>' : '<div class="lb-note">Flagged entries are verified by ' + esc(orgName()) + '.</div>');
+  }
+  function lbRedraw(id) { var l = D.logs.filter(function (x) { return x.id === id; })[0], el = document.getElementById('lbActs'); if (l && el) el.innerHTML = lbActs(l); }
+  function flagSend(id, note, value) {
+    closeShot();
+    if (!LIVE) return;
+    toast(value === true ? 'Sending your note…' : 'Saving…');
+    api('flag', { key: KEY, id: id, note: note || '', value: value }).then(function (d) {
+      render(d); fetchImages();
+      toast(value === true ? '⚠️ Flagged. Everyone can see your note.' : value === 'clear' ? 'Flags cleared.' : 'Flag taken back.');
+    }).catch(function (e) { toast(errMsg(e, 'Could not save that.')); });
+  }
+  document.getElementById('lb').addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    var t;
+    if ((t = e.target.closest('[data-lbclose]'))) { e.stopPropagation(); closeShot(); return; }
+    if ((t = e.target.closest('[data-flagopen]'))) { e.stopPropagation(); flagForm = t.getAttribute('data-flagopen'); lbRedraw(flagForm); return; }
+    if ((t = e.target.closest('[data-flagcancel]'))) { e.stopPropagation(); var fid = flagForm; flagForm = ''; lbRedraw(fid); return; }
+    if ((t = e.target.closest('[data-fchip]'))) {
+      e.stopPropagation(); t.classList.toggle('on');
+      return;
+    }
+    if ((t = e.target.closest('[data-flagsend]'))) {
+      e.stopPropagation();
+      var picked = Array.prototype.map.call(document.querySelectorAll('.fchip.on'), function (c) { return c.getAttribute('data-fchip'); });
+      var extra = (document.getElementById('fnote') || {}).value || '';
+      var note = picked.join(', ') + (picked.length && extra.trim() ? '. ' : '') + extra.trim();
+      if (!note) { toast('Pick a reason or add a note.'); return; }
+      flagSend(t.getAttribute('data-flagsend'), note, true); return;
+    }
+    if ((t = e.target.closest('[data-flagback]'))) { e.stopPropagation(); flagSend(t.getAttribute('data-flagback'), '', false); return; }
+    if ((t = e.target.closest('[data-flagclear]'))) { e.stopPropagation(); flagSend(t.getAttribute('data-flagclear'), '', 'clear'); return; }
+  }, true);
   function closeShot() { document.getElementById('lb').hidden = true; lbWant = ''; }
   document.getElementById('lb').onclick = function (e) { if (e.target.closest && e.target.closest('.lb-adm')) return; closeShot(); };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeShot(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (flagForm) { var fid = flagForm; flagForm = ''; lbRedraw(fid); } else closeShot(); } });
 
   /* Profile: anyone's stats; your own adds photo change, PIN resets and organisers (organisers only) and sign out */
   function openProfile(name) { profileName = name; renderProfile(); go('me'); }
