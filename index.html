@@ -392,6 +392,32 @@
   .lb-note { color: #aaa; font-size: 11px; font-weight: 600; margin-top: 10px; }
   .walked { display: block; font-size: 10px; font-weight: 700; color: var(--muted); opacity: .75; margin-top: 3px; letter-spacing: .01em; cursor: pointer; }
   .row .pts .walked { text-align: right; }
+  /* Tip card: title on top, description below */
+  .toast.tip { border-radius: 18px; text-align: left; width: max-content; max-width: min(320px, calc(100% - 48px)); padding: 12px 16px; }
+  .toast.tip b { display: block; font-size: 14px; font-weight: 800; }
+  .toast.tip span { display: block; font-size: 12px; font-weight: 600; margin-top: 3px; opacity: .78; line-height: 1.4; }
+
+  /* Feed card: main row, then details that open on tap */
+  .post2 { display: block; padding: 0; cursor: pointer; }
+  .post2.nothumb { display: block; }
+  .p-main { display: grid; grid-template-columns: 1fr 68px; gap: 14px; padding: 14px 14px 14px 16px; align-items: stretch; }
+  .side { border: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; text-align: center; padding: 8px 4px; cursor: pointer; min-height: 88px; }
+  .side i { font-style: normal; font-size: 22px; line-height: 1; }
+  .side b { font-size: 11px; font-weight: 800; }
+  .side small { font-size: 10px; font-weight: 700; opacity: .75; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side.go { background: var(--lime); color: #18181A; box-shadow: 0 6px 16px rgba(198,240,90,.22); }
+  .side.ok { background: var(--ok-bg); color: var(--ok); }
+  .side.wait { background: var(--card2); color: var(--muted); }
+  .p-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+  .post2.open .p-more { grid-template-rows: 1fr; }
+  .p-more > div { overflow: hidden; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 14px 16px 16px; }
+  .fact { background: var(--card2); border-radius: 12px; padding: 10px 11px; font-size: 12px; font-weight: 600; line-height: 1.35; display: flex; gap: 8px; align-items: flex-start; color: var(--text); }
+  .fact em { font-style: normal; font-size: 15px; line-height: 1.1; }
+  .fact b { font-weight: 800; }
+  .fact.wide { grid-column: 1 / -1; }
+  .p-hint { display: block; width: 28px; height: 4px; border-radius: 4px; background: var(--track); margin: -6px auto 8px; transition: opacity .2s; }
+  .post2.open .p-hint { opacity: 0; }
 </style>
 </head>
 <body data-theme="dark">
@@ -944,9 +970,10 @@
   }
   function dayStamp(iso) { var x = new Date(iso + 'T12:00:00'); return x.getDate() + ' ' + x.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase(); }
   function personOf(name) { return (D && D.people || []).filter(function (p) { return p.name === name; })[0]; }
+  function capF(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function raceTile(b, holder, kind, stamp, live) {
     var p = holder ? personOf(holder) : null, nm = holder ? (holder === D.me ? 'You' : holder) : '';
-    var tip = b.icon + ' ' + b.title + ': ' + b.rule + '. ' + (holder ? (live ? 'Holding now: ' : 'Won by ') + nm : 'Up for grabs') + '.';
+    var tip = b.icon + ' ' + b.title + '|' + capF(b.rule) + '. ' + (holder ? (live ? 'Holding now: ' : 'Won by ') + nm : 'Up for grabs') + '.';
     return '<button class="bt ' + kind + (holder ? '' : ' empty') + (live && holder ? ' live' : '') + '" data-tip="' + esc(tip) + '"><span class="stamp">' + stamp + '</span><i>' + b.icon + '</i><b>' + b.title + '</b>' +
       '<span class="own">' + (p ? avatar(p) : '<span class="q">?</span>') + '</span></button>';
   }
@@ -966,18 +993,18 @@
   function profileBadges(name, d) {
     var w = dailyWins(d)[name] || {}, ml = monthlyLeaders(d), pers = badgesFor(name, d), live = dayNum() <= DAYS;
     var daily = DAILY.map(function (b) {
-      return '<div class="bd' + (w[b.id] ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + ': ' + b.rule + '. One holder a day.') + '"><span class="stamp">DAY</span><i>' + b.icon + '</i><b>' + b.title + '</b><small>' + (w[b.id] ? '&times;' + w[b.id] : '0') + '</small></div>';
+      return '<div class="bd' + (w[b.id] ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + '|' + capF(b.rule) + '. One winner a day.') + '"><span class="stamp">DAY</span><i>' + b.icon + '</i><b>' + b.title + '</b><small>' + (w[b.id] ? '&times;' + w[b.id] : '0') + '</small></div>';
     }).join('');
     var month = MONTHLY.map(function (b) {
       var mine = ml[b.id] === name;
-      return '<div class="bd m' + (mine ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + ': ' + b.rule + '. One holder a month.') + '"><span class="stamp">MONTH</span><i>' + b.icon + '</i><b>' + b.title + '</b><small>' +
+      return '<div class="bd m' + (mine ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + '|' + capF(b.rule) + '. One holder a month.') + '"><span class="stamp">MONTH</span><i>' + b.icon + '</i><b>' + b.title + '</b><small>' +
         (mine ? (live ? 'Leading' : 'Won') : ml[b.id] ? esc(ml[b.id] === D.me ? 'You' : ml[b.id]) : 'Open') + '</small></div>';
     }).join('');
-    var mile = pers.map(function (b) { return '<div class="bd plain' + (b.earned ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + ': ' + b.desc) + '"><i>' + b.icon + '</i><b>' + b.title + '</b></div>'; }).join('');
+    var mile = pers.map(function (b) { return '<div class="bd plain' + (b.earned ? '' : ' off') + '" data-tip="' + esc(b.icon + ' ' + b.title + '|' + b.desc + '.') + '"><i>' + b.icon + '</i><b>' + b.title + '</b></div>'; }).join('');
     return '<div class="br-h" style="margin-top:2px">Daily wins</div><div class="badges">' + daily + '</div><div class="br-h">Monthly</div><div class="badges">' + month + '</div><div class="br-h">Milestones</div><div class="badges">' + mile + '</div>';
   }
 
-  function walkedTag(p) { return p.tied ? '<span class="walked" data-tip="' + esc((p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
+  function walkedTag(p) { return p.tied ? '<span class="walked" data-tip="' + esc('👣 Total walked|' + (p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all.') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
   function ranked(d) {
     var last = {};
     d.logs.forEach(function (l) { var t = l.at || ''; if (t && (!last[l.name] || t > last[l.name])) last[l.name] = t; });
@@ -1006,18 +1033,62 @@
     });
     document.getElementById('feed').innerHTML = html || '<div class="note" style="text-align:center;padding:20px 0">No entries yet.</div>';
   }
+  function orgName() { var a = (D && D.admins) || []; return a.length ? listTxt(a) : 'an organiser'; }
+  var feedOpen = '';
+  function feedToggle(card) {
+    var id = card.getAttribute('data-id'), opening = !card.classList.contains('open');
+    Array.prototype.forEach.call(document.querySelectorAll('.post2.open'), function (x) { x.classList.remove('open'); });
+    if (opening) card.classList.add('open');
+    feedOpen = opening ? id : '';
+  }
+  function ordinal(n) { var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function logFacts(l) {
+    var f = [], who = l.name === D.me ? 'You' : esc(l.name), mine = D.logs.filter(function (x) { return x.name === l.name; });
+    var w = dailyWinners(D, l.walk), won = DAILY.filter(function (b) { return w[b.id] === l.name && w[b.id]; });
+    var past = l.walk < todayIST();
+    if (won.length) f.push(['🏅', (past ? 'Won ' : 'Holding ') + won.map(function (b) { return b.icon + ' ' + b.title; }).join(', '), 'wide']);
+    var day = D.logs.filter(function (x) { return x.walk === l.walk; }).sort(function (a, b) { return b.raw - a.raw; });
+    f.push(['📊', '<b>' + ordinal(day.indexOf(l) + 1) + '</b> of ' + day.length + ' that day']);
+    var others = mine.filter(function (x) { return x !== l; });
+    if (others.length) {
+      var avg = Math.round(others.reduce(function (s, x) { return s + x.raw; }, 0) / others.length), dif = l.raw - avg;
+      f.push(['📈', dif === 0 ? 'Right on ' + (l.name === D.me ? 'your' : 'their') + ' usual' : '<b>' + (dif > 0 ? '+' : '-') + fmt(Math.abs(dif)) + '</b> vs usual']);
+    } else f.push(['🌱', 'First log of the walk']);
+    var run = 0, byDay = dayMap(l.name, D);
+    for (var k = 0; k < DAYS; k++) { var dd = shiftIso(l.walk, -k); if (byDay[dd] === undefined) break; run++; }
+    f.push(['🔥', 'Day <b>' + run + '</b> in a row']);
+    f.push(['🗺️', '<b>' + (l.raw * 0.762 / 1000).toFixed(1) + ' km</b>, about ' + Math.max(1, Math.round(l.raw / 100 / 6) / 10).toFixed(1).replace('.0', '') + ' hr']);
+    f.push(l.raw >= CAP ? ['🧢', '<b>' + fmt(l.raw - CAP) + '</b> over the cap'] : ['🎯', '<b>' + fmt(CAP - l.raw) + '</b> short of 10,000']);
+    if (atDay(l) === l.walk) {
+      var t = atTime(l), mins = 24 * 60 - (Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)));
+      f.push(['🕒', 'Logged <b>' + fmt12(t) + '</b>, ' + (mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' hr ' + (mins % 60 ? (mins % 60) + ' min' : '')).trim() + ' to spare']);
+    } else f.push(['🕒', 'Logged the next day' + (l.late ? ', 10% off' : '')]);
+    var ch = l.cheers || {}, cl = Object.keys(ch).filter(function (e) { return (ch[e] || []).length; }).map(function (e) {
+      return e + ' ' + ch[e].map(function (n) { return n === D.me ? 'You' : esc(n); }).join(', ');
+    });
+    f.push(['💬', cl.length ? cl.join('&nbsp;&nbsp;') : (l.name === D.me ? 'No cheers yet' : 'No cheers yet. Be the first.'), 'wide']);
+    return '<div class="facts">' + f.map(function (x) { return '<div class="fact' + (x[2] ? ' ' + x[2] : '') + '"><em>' + x[0] + '</em><span>' + x[1] + '</span></div>'; }).join('') + '</div>';
+  }
   function postHtml(l, byName) {
-    var me = D.me, i = D.logs.indexOf(l), own = l.name === me;
-    var icons = (l.late ? '<span class="pi warn" data-tip="Late: 10% off">-10%</span>' : '') +
-      (l.ov === 'On-time' ? '<span class="pi" data-tip="Counted on time by an organiser">⏰</span>' : '') +
-      (l.checked ? '<span class="pi ok"' + (D.admin ? ' data-uncheck="' + esc(l.id) + '"' : ' data-tip="' + esc('Checked' + (l.checkedBy ? ' by ' + l.checkedBy : '') + '. Screenshot removed.') + '"') + '>✓' + (l.checkedBy ? ' ' + esc(l.checkedBy === me ? 'You' : l.checkedBy) : '') + '</span>' :
-        own ? '<span class="pi" data-tip="Waiting for someone to check it">⏳</span>' : '');
-    var canCheck = !!me && !l.checked && !own;
-    var thumb = l.shotPath ? (l.shot ? '<img class="th" src="' + esc(l.shot) + '" alt="Screenshot" data-shot="' + i + '">' : '<div class="th" data-shot="' + i + '"></div>') : '';
-    return '<div class="post2' + (own ? ' me' : '') + (thumb ? '' : ' nothumb') + '"><div>' +
+    var me = D.me, i = D.logs.indexOf(l), own = l.name === me, org = orgName();
+    var icons = (l.late ? '<span class="pi warn" data-tip="' + esc('Late entry|Logged after the day, so 10% comes off.') + '">-10%</span>' : '') +
+      (l.ov === 'On-time' ? '<span class="pi" data-tip="' + esc('⏰ Counted on time|By ' + org + '.') + '">⏰</span>' : '');
+    var side;
+    if (l.checked) {
+      var by = l.checkedBy ? (l.checkedBy === me ? 'You' : l.checkedBy) : '';
+      side = '<button class="side ok"' + (D.admin ? ' data-uncheck="' + esc(l.id) + '"' : ' data-tip="' + esc('✓ Verified|' + (by ? 'By ' + by + '. ' : '') + 'The screenshot has been removed.') + '"') +
+        '><i>✓</i><b class="lbl">Verified</b>' + (by ? '<small>' + esc(by) + '</small>' : '') + '</button>';
+    } else if (me && !own) {
+      side = '<button class="side go" data-check="' + esc(l.id) + '"><i>🔍</i><b>Check</b></button>';
+    } else {
+      side = '<button class="side wait"' + (l.shotPath ? ' data-shot="' + i + '"' : ' data-tip="' + esc('⏳ Waiting for a check|Someone else checks it, then the screenshot is removed.') + '"') +
+        '><i>⏳</i><b>Waiting</b><small>' + (own ? 'for a check' : 'to be checked') + '</small></button>';
+    }
+    return '<div class="post2' + (own ? ' me' : '') + (feedOpen === l.id ? ' open' : '') + '" data-id="' + esc(l.id) + '"><div class="p-main"><div>' +
       '<div class="p-top"><span class="who" data-p="' + esc(l.name) + '">' + avatar(byName[l.name] || { name: l.name }) + (own ? 'You' : esc(l.name)) + '</span><span class="when">' + esc(l.sent) + '</span></div>' +
       '<div class="p-num"><b>' + fmt(l.credited) + '</b>' + (l.raw !== l.credited ? '<span class="of">of ' + fmt(l.raw) + '</span>' : '') + icons + '</div>' +
-      '<div class="p-bot">' + cheerBar(l) + (canCheck ? '<button class="chk" data-check="' + esc(l.id) + '">✓ Check</button>' : '') + '</div></div>' + thumb + '</div>';
+      '<div class="p-bot">' + cheerBar(l) + '</div></div>' + side + '</div>' +
+      '<span class="p-hint"></span><div class="p-more"><div>' + logFacts(l) + '</div></div></div>';
   }
 
   /* Checking: look at the screenshot, tap Looks right. The screenshot is deleted once checked. */
@@ -1026,11 +1097,11 @@
     D.logs.forEach(function (x, k) { if (x.id === id) i = k; });
     var l = D.logs[i]; if (!l) return;
     if (l.shotPath) { openShot(i); return; }
-    if (!btn.getAttribute('data-armed')) { btn.setAttribute('data-armed', '1'); btn.textContent = 'Tap again'; return; }
+    if (!btn.getAttribute('data-armed')) { btn.setAttribute('data-armed', '1'); (btn.querySelector('b') || btn).textContent = 'Tap again'; return; }
     doCheck(id, true);
   }
   function uncheckTap(el) {
-    if (!el.getAttribute('data-armed')) { el.setAttribute('data-armed', '1'); el.textContent = 'Undo check?'; return; }
+    if (!el.getAttribute('data-armed')) { el.setAttribute('data-armed', '1'); (el.querySelector('.lbl') || el).textContent = 'Undo?'; return; }
     doCheck(el.getAttribute('data-uncheck'), false);
   }
   function doCheck(id, on) {
@@ -1039,7 +1110,7 @@
     if (on) { l.shot = ''; l.shotPath = ''; }
     closeShot(); refreshViews();
     if (!LIVE) return;
-    api('check', { key: KEY, id: id, value: on }).then(function (d) { render(d); fetchImages(); toast(on ? '✓ Checked. Screenshot removed.' : 'Check undone.'); })
+    api('check', { key: KEY, id: id, value: on }).then(function (d) { render(d); fetchImages(); toast(on ? '✓ Verified. Screenshot removed.' : 'Check undone.'); })
       .catch(function (e) { toast(errMsg(e, 'Could not save the check.')); load(); });
   }
 
@@ -1073,7 +1144,8 @@
     var cn = e.target.closest('[data-checknow]'); if (cn) { e.stopPropagation(); doCheck(cn.getAttribute('data-checknow'), true); return; }
     var ck = e.target.closest('[data-check]'); if (ck) { if (D && D.me) checkTap(ck); return; }
     var uc = e.target.closest('[data-uncheck]'); if (uc) { if (D && D.admin) uncheckTap(uc); return; }
-    var tp = e.target.closest('[data-tip]'); if (tp) { toast(tp.getAttribute('data-tip')); return; }
+    var tp = e.target.closest('[data-tip]'); if (tp) { tipShow(tp.getAttribute('data-tip')); return; }
+    var pc = e.target.closest('.post2'); if (pc && !e.target.closest('button, [data-p], [data-shot], .cheers')) { feedToggle(pc); return; }
     var a = e.target.closest ? e.target.closest('[data-act]') : null;
     if (a) { e.stopPropagation(); if (D && D.admin) adminAct(a); return; }
     var ch = e.target.closest ? e.target.closest('[data-cheer]') : null;
@@ -1093,7 +1165,7 @@
     img.src = l.shot || ''; img.style.visibility = l.shot ? 'visible' : 'hidden';
     var canCheck = !!D.me && !l.checked && l.name !== D.me;
     document.getElementById('lbCap').innerHTML = esc(l.name === D.me ? 'You' : l.name) + ', ' + fmt(l.raw) + ' steps<small>Walked ' + nice(l.walk) + '. Logged ' + esc(l.sent) + '</small>' +
-      (canCheck ? '<div class="lb-adm lb-btns"><button class="btn" data-checknow="' + esc(l.id) + '">✓ Looks right</button></div><div class="lb-note">🗑️ The screenshot is deleted once checked</div>' : '') +
+      (canCheck ? '<div class="lb-adm lb-btns"><button class="btn" data-checknow="' + esc(l.id) + '">✓ Verified</button></div><div class="lb-note">🗑️ The screenshot is deleted once checked</div>' : '') +
       (D.admin ? '<div class="lb-adm" id="lbAdm">' + adminBar(l).replace('class="adm"', 'class="adm" style="justify-content:center;margin:0"') + '</div>' : '');
     lb.hidden = false; lbWant = l.id || '';
     if (!l.id) return;
@@ -1115,7 +1187,6 @@
   function renderProfile() {
     var name = profileName, mine = name === D.me;
     var people = ranked(D);
-    people.forEach(function (p) { p.rank = 1 + people.filter(function (q) { return q.steps > p.steps; }).length; });
     var p = people.filter(function (x) { return x.name === name; })[0];
     if (!p) { go('board'); return; }
     var logs = D.logs.filter(function (l) { return l.name === name; });
@@ -1391,7 +1462,13 @@
       hideBusy(); saving = false; updateCalc(); toast(errMsg(e, 'Could not save. Check your connection and try again.'));
     });
   };
-  function toast(t) { var el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(function () { el.classList.remove('on'); }, 3200); }
+  var toastT = 0;
+  function toast(t) { var el = document.getElementById('toast'); el.classList.remove('tip'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 3200); }
+  function tipShow(t) {
+    var parts = String(t).split('|'); if (parts.length < 2) { toast(t); return; }
+    var el = document.getElementById('toast'); el.innerHTML = '<b>' + esc(parts[0]) + '</b><span>' + esc(parts.slice(1).join('|')) + '</span>';
+    el.classList.add('tip', 'on'); clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('on'); }, 3800);
+  }
 
   var KEY = store('gw-key') || '', askedSignin = false;
   /* Sign in: pick your name, then a 4-digit PIN (set on first use). The phone keeps a token, not the PIN. */
