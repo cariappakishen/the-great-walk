@@ -475,6 +475,7 @@
   .side svg { width: 18px; height: 18px; }
   .side b { font-size: 11px; letter-spacing: .01em; }
   .side small { font-size: 9px; max-width: 76px; margin-top: -1px; }
+  .lb-acts:empty { display: none; }
 </style>
 </head>
 <body data-theme="dark">
@@ -1284,7 +1285,7 @@
   function lbActs(l) {
     var me = D.me, fl = l.flags || [], mineF = fl.filter(function (x) { return x.by === me; })[0], own = l.name === me, id = esc(l.id);
     var notes = fl.length ? '<div class="lb-flags">' + fl.map(function (x) { return '<div class="lb-flag">⚠️ <b>' + esc(x.by === me ? 'You' : x.by) + ':</b> ' + esc(x.note) + '</div>'; }).join('') + '</div>' : '';
-    var skip = '<button class="lb-skip" data-lbclose>Not now</button>';
+    var skip = '';
     if (!me || l.checked) return notes;
     if (flagForm === l.id) {
       return notes + '<div class="lb-acts"><div class="fchips">' + FLAG_REASONS.map(function (r) { return '<button class="fchip" data-fchip="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
