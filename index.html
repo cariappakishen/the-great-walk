@@ -217,7 +217,10 @@
   @keyframes dotb { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
   .sync { text-align: center; font-size: 10px; color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; min-height: 14px; }
 
-  /* Kishen's tools */
+  /* Organiser tools */
+  .role { display: inline-block; margin-top: 8px; background: var(--badge); color: var(--badge-ink); font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+  .drop.need { border-color: var(--warn) !important; }
+  .cta.wait { opacity: .8; }
   .adm { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
   .mini { border: 0; border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 800; background: var(--card2); color: var(--text); cursor: pointer; }
   .mini.on { background: var(--lime); color: #18181A; }
@@ -290,7 +293,7 @@
   </section>
 
   <section class="view" id="v-log">
-    <p class="sub" id="logSub">Logging as Kishen</p>
+    <p class="sub" id="logSub">Log your steps</p>
     <div class="sheet flush">
       <div id="forRow"></div>
       <div class="h2">Which day did you walk?</div>
@@ -512,7 +515,7 @@
     var me = D.me, i = D.logs.indexOf(l);
     var tags = (l.capped ? '<span class="tag">Capped at 10,000</span>' : '') + (l.late ? '<span class="tag warn">Late, 10% off</span>' : '') +
       (l.ov === 'On-time' ? '<span class="tag ok">Counted on time</span>' : '') +
-      (l.checked ? '<span class="tag ok">Checked by Kishen</span>' : '<span class="tag">Awaiting check</span>');
+      (l.checked ? '<span class="tag ok">Checked by organiser</span>' : '<span class="tag">Awaiting check</span>');
     return '<div class="post' + (l.name === me ? ' me' : '') + '"><div><div class="who" data-p="' + esc(l.name) + '">' + avatar(byName[l.name] || { name: l.name }) + (l.name === me ? 'You' : esc(l.name)) + '</div>' +
       '<div class="when">Logged ' + esc(l.sent) + '</div><div class="nums"><b>' + fmt(l.credited) + '</b><span>credited' + (l.raw !== l.credited ? ' of ' + fmt(l.raw) : '') + '</span></div><div class="tags">' + tags + '</div>' + (D.admin ? adminBar(l) : '') + '</div>' +
       (l.shot ? '<img class="shot" src="' + esc(l.shot) + '" alt="Screenshot" data-shot="' + i + '">' : '<div class="shot" data-shot="' + i + '">Tap to<br>view</div>') + '</div>';
@@ -525,7 +528,7 @@
         return '<button class="mini' + (ov === o[0] ? ' on' : '') + '" data-act="late" data-v="' + o[0] + '" data-id="' + id + '">' + o[1] + '</button>';
       }).join('') + '</span></div>';
   }
-  /* Kishen's check and late buttons: change on screen at once, then save */
+  /* Organiser check and late buttons: change on screen at once, then save */
   function adminAct(btn) {
     var id = btn.getAttribute('data-id'), act = btn.getAttribute('data-act');
     var l = D.logs.filter(function (x) { return x.id === id; })[0]; if (!l) return;
@@ -575,7 +578,7 @@
   document.getElementById('lb').onclick = function (e) { if (e.target.closest && e.target.closest('.lb-adm')) return; closeShot(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeShot(); });
 
-  /* Profile: anyone's stats; your own adds photo change, PIN resets (Kishen) and sign out */
+  /* Profile: anyone's stats; your own adds photo change, PIN resets and organisers (organisers only) and sign out */
   function openProfile(name) { profileName = name; renderProfile(); go('me'); }
   function shiftIso(iso, n) { var d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
   function renderProfile() {
@@ -602,6 +605,7 @@
     document.getElementById('pfTop').innerHTML = '<div class="pf"><div class="pf-ava">' + avatar(p) +
       (mine ? '<button class="pf-cam" id="pfCam" aria-label="Change photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/></svg></button>' : '') +
       '</div><h2>' + esc(name) + (mine ? ' (you)' : '') + '</h2><div class="pf-sub">Rank ' + p.rank + ' of ' + people.length + ', ' + fmt(p.steps) + ' steps</div>' +
+      (D.admins && D.admins.indexOf(name) >= 0 ? '<div class="role">Organiser</div><br>' : '') +
       (mine ? '<button class="pf-link" id="pfChange">Change photo</button>' : '') + '</div>';
 
     var strip = '';
@@ -632,12 +636,17 @@
       '<div class="legend"><span><em style="background:var(--lime)"></em>10,000</span><span><em style="background:var(--you-bg)"></em>Under 10,000</span><span><em style="background:var(--warn-bg)"></em>Missed</span><span><em style="border:1.5px dashed var(--track)"></em>To come</span></div></div>' +
       '<div class="card"><div class="t">Free-play goal <span>' + Math.min(100, p.steps / TARGET * 100).toFixed(1) + '%</span></div><div class="bar"><i style="width:' + Math.min(100, p.steps / TARGET * 100) + '%"></i></div><div class="note">' + goal + '</div></div>' +
       '<div class="card"><div class="t">The race</div><div class="note" style="margin-top:6px">' + race + '</div></div>' +
-      '<div class="card"><div class="kv"><span>Late entries (10% off)</span>' + lateN + '</div><div class="kv"><span>Days over 10,000</span>' + capN + '</div><div class="kv"><span>Awaiting Kishen\'s check</span>' + waitN + '</div><div class="kv"><span>Buy-in</span>' + esc(pay) + '</div></div>';
+      '<div class="card"><div class="kv"><span>Late entries (10% off)</span>' + lateN + '</div><div class="kv"><span>Days over 10,000</span>' + capN + '</div><div class="kv"><span>Awaiting a check</span>' + waitN + '</div><div class="kv"><span>Buy-in</span>' + esc(pay) + '</div></div>';
     html += '<div class="h2" style="margin-top:18px">' + (mine ? 'Your' : esc(name) + '\'s') + ' entries</div>' +
       (logs.length ? logs.map(function (l) { return '<div class="day-h">Walked ' + nice(l.walk) + '</div>' + postHtml(l, byName); }).join('') : '<div class="note" style="text-align:center;padding:12px 0">No entries yet.</div>');
     if (mine && D.admin) {
+      html += '<div class="card"><div class="t">Organisers <span>check, log for others, reset PINs</span></div><div class="resets">' +
+        D.people.map(function (x) {
+          var on = (D.admins || []).indexOf(x.name) >= 0;
+          return '<button class="btn' + (on ? '' : ' ghost') + '" data-org="' + esc(x.name) + '" onclick="orgTap(this)">' + (on ? '&#10003; ' : '+ ') + esc(x.name === D.me ? 'You' : x.name) + '</button>';
+        }).join('') + '</div><div class="note" style="margin-top:8px">Tap a name to make them an organiser. Tap a ticked name twice to remove them.</div></div>';
       var withPin = D.people.filter(function (x) { return hasPin(x.name); });
-      html += '<div class="card"><div class="t">Reset a PIN <span>Kishen only</span></div><div class="note" style="margin-top:4px">They pick a new PIN next time they sign in.</div><div class="resets">' +
+      html += '<div class="card"><div class="t">Reset a PIN <span>Organisers only</span></div><div class="note" style="margin-top:4px">They pick a new PIN next time they sign in.</div><div class="resets">' +
         (withPin.length ? withPin.map(function (x) { return '<button class="btn ghost" data-reset="' + esc(x.name) + '" onclick="resetTap(this)">' + esc(x.name) + '</button>'; }).join('') : '<span class="note">Nobody has set a PIN yet.</span>') + '</div></div>';
     }
     if (mine) html += '<button class="btn ghost wide" style="margin-top:18px;padding:13px" onclick="signOutNow()">Sign out</button><div class="note" style="text-align:center;margin-top:8px">This phone remembers you until you sign out.</div>';
@@ -775,7 +784,7 @@
     ao.innerHTML = D && D.admin && logIso < today ? '<label class="sw"><span>Count as on time<small>Turn on if the screenshot reached you on the day, e.g. on WhatsApp.</small></span><input type="checkbox" id="onTime"' + (wasOn ? ' checked' : '') + '></label>' : '';
     var ot = document.getElementById('onTime'); if (ot) ot.onchange = updateCalc;
     document.getElementById('dropInner').innerHTML = photo ? '<img src="' + photo + '" alt="">' :
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><b>Add your screenshot</b><span>Tap to choose from your gallery</span>';
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg><b>Add ' + (D && D.me && target() !== D.me ? esc(target()) + '\'s' : 'your') + ' screenshot</b><span>Tap to choose from the gallery</span>';
     updateCalc();
   }
   function updateCalc() {
@@ -797,8 +806,10 @@
     }
     document.getElementById('logBanner').innerHTML = msg;
     var btn = document.getElementById('submit');
-    btn.disabled = saving || !(D && D.me) || !(raw > 0 && photo);
-    btn.textContent = saving ? 'Saving...' : (prev ? 'Update' : 'Submit') + ' steps for ' + (self ? '' : who + ', ') + dayTxt;
+    btn.disabled = saving || !(D && D.me);
+    btn.classList.toggle('wait', !(raw > 0 && photo));
+    btn.textContent = saving ? 'Saving...' : !(raw > 0) ? 'Enter the steps first' : !photo ? 'Add the screenshot' : (prev ? 'Update' : 'Submit') + ' steps for ' + (self ? '' : who + ', ') + dayTxt;
+    document.getElementById('drop').classList.toggle('need', raw > 0 && !photo);
   }
   document.getElementById('stepsIn').oninput = function (e) {
     var v = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = v ? Number(v).toLocaleString('en-US') : ''; updateCalc();
@@ -825,6 +836,8 @@
   document.getElementById('submit').onclick = function () {
     if (D.sample) { toast('Preview only: nothing was saved'); return; }
     var steps = Number(document.getElementById('stepsIn').value.replace(/\D/g, '')) || 0;
+    if (!(steps > 0)) { toast('Enter the step count first'); document.getElementById('stepsIn').focus(); return; }
+    if (!photo) { toast('Choose the screenshot to go with it'); document.getElementById('file').click(); return; }
     var who = target(), walk = logIso, sm = smallCopy, ot = document.getElementById('onTime');
     var wasUpdate = D.logs.some(function (l) { return l.name === who && l.walk === walk; });
     saving = true; updateCalc();
@@ -861,7 +874,7 @@
       var p = D.people.filter(function (x) { return x.name === si.name; })[0] || { name: si.name };
       var setting = !hasPin(si.name);
       var title = setting ? (si.step === 'confirm' ? 'Type it again' : 'Create a 4-digit PIN') : 'Enter your PIN';
-      var sub = setting ? (si.step === 'confirm' ? 'Just to be sure.' : 'Hi ' + esc(si.name) + '! You only need it again on a new phone. Keep it to yourself.') : 'Hi ' + esc(si.name) + '. Forgot it? Ask Kishen to reset it.';
+      var sub = setting ? (si.step === 'confirm' ? 'Just to be sure.' : 'Hi ' + esc(si.name) + '! You only need it again on a new phone. Keep it to yourself.') : 'Hi ' + esc(si.name) + '. Forgot it? Ask an organiser to reset it.';
       var dots = ''; for (var i = 0; i < 4; i++) dots += '<i' + (i < si.pin.length ? ' class="on"' : '') + '></i>';
       var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'del'];
       h = '<div class="si-who">' + avatar(p) + '</div><div class="si-h">' + title + '</div><div class="si-sub">' + sub + '</div><div class="si-dots">' + dots + '</div>' +
@@ -911,7 +924,7 @@
     var h = '<div class="card"><div class="t">Signed in as ' + esc(D.me) + '</div><div class="note">This phone remembers you. Sign out if someone else uses it.</div><button class="btn ghost" onclick="signOutNow()">Sign out</button>';
     if (D.admin) {
       var withPin = D.people.filter(function (p) { return hasPin(p.name); });
-      h += '<div class="note" style="margin-top:14px"><b>Reset a PIN</b> (Kishen only). They pick a new one next time they sign in.</div><div class="resets">' +
+      h += '<div class="note" style="margin-top:14px"><b>Reset a PIN</b> (organisers only). They pick a new one next time they sign in.</div><div class="resets">' +
         (withPin.length ? withPin.map(function (p) { return '<button class="btn ghost" data-reset="' + esc(p.name) + '" onclick="resetTap(this)">' + esc(p.name) + '</button>'; }).join('') : '<span class="note">Nobody has set a PIN yet.</span>') + '</div>';
     }
     return h + '</div>';
@@ -921,6 +934,19 @@
     if (LIVE) { D.me = ''; D.admin = false; render(D); api('signOut', { key: k }).then(render).catch(function () {}); }
     else { D.me = ''; D.admin = false; render(D); }
     toast('Signed out');
+  }
+  function orgTap(btn) {
+    var n = btn.getAttribute('data-org'), on = (D.admins || []).indexOf(n) >= 0;
+    if (on && !btn.getAttribute('data-armed')) {
+      btn.setAttribute('data-armed', '1');
+      btn.textContent = n === D.me ? 'Tap again to stop being an organiser' : 'Tap again to remove ' + n;
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'Saving...';
+    api('organiser', { key: KEY, name: n, on: !on }).then(function (d) {
+      render(d); toast(on ? (n === D.me ? 'You are no longer an organiser' : n + ' is no longer an organiser') : n + ' is now an organiser');
+      if (!d.admin && currentView === 'me') renderProfile();
+    }).catch(function (e) { toast(errMsg(e, 'Could not save. Check your connection.')); render(D); });
   }
   function resetTap(btn) {
     var n = btn.getAttribute('data-reset');
