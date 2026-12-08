@@ -1,5 +1,5 @@
 /* The Great Walk: opens instantly from the copy on the phone, and quietly fetches the newest version for next time. */
-var CACHE = 'gw-shell-v3';
+var CACHE = 'gw-shell-v4';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
@@ -14,8 +14,9 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(caches.open(CACHE).then(function (c) {
-    return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
-      var fresh = fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(function () { return hit; });
+    var key = url.origin + url.pathname;
+    return c.match(key).then(function (hit) {
+      var fresh = fetch(e.request.url, { cache: 'no-cache' }).then(function (r) { if (r && r.ok) c.put(key, r.clone()); return r; }).catch(function () { return hit; });
       return hit || fresh;
     });
   }));
