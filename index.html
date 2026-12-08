@@ -433,6 +433,17 @@
   .fchip { border: 0; background: #2A2A2E; color: #F5F5F6; font: inherit; font-size: 12px; font-weight: 700; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
   .fchip.on { background: #F4B860; color: #18181A; }
   .fnote { width: 100%; box-sizing: border-box; background: #1E1E21; color: #F5F5F6; border: 1px solid #34343A; border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 13px; resize: none; }
+  /* Screenshot loading */
+  .lb-pic { position: relative; display: flex; align-items: center; justify-content: center; min-width: 180px; min-height: 260px; max-width: 100%; }
+  .lb-pic img { transition: filter .35s ease, opacity .35s ease; }
+  .lb-pic.loading img { filter: blur(6px) brightness(.7); }
+  .lb-wait { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #C9C9CE; font-size: 12px; font-weight: 700; pointer-events: none; }
+  .lb-pic.loading .lb-wait { display: flex; }
+  .lb-pic.loading.empty { width: min(220px, 60vw); height: min(400px, 52vh); background: #18181A; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2A2E; }
+  .lb-ring { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(198,240,90,.18); border-top-color: #C6F05A; animation: gwspin .8s linear infinite; }
+  @keyframes gwspin { to { transform: rotate(360deg); } }
+  .side:active, .chk:active { transform: scale(.95); }
+  .side { transition: transform .12s ease; }
 </style>
 </head>
 <body data-theme="dark">
@@ -525,7 +536,7 @@
   </svg>
   <div class="busy-t" id="busyT">Saving</div><div class="busy-s" id="busyS"></div>
 </div></div>
-<div class="lb" id="lb" hidden><button class="lb-x" id="lbX" aria-label="Close">&times;</button><img id="lbImg" alt="Screenshot"><div class="lb-cap" id="lbCap"></div></div>
+<div class="lb" id="lb" hidden><button class="lb-x" id="lbX" aria-label="Close">&times;</button><div class="lb-pic" id="lbPic"><img id="lbImg" alt="Screenshot"><div class="lb-wait"><div class="lb-ring"></div><span id="lbWaitTxt">Loading screenshot…</span></div></div><div class="lb-cap" id="lbCap"></div></div>
 <div class="si" id="si" hidden><div class="si-card" id="siBody"></div></div>
 <script>
   var START = '2026-12-07', DAYS = 30, TARGET = 300000, CAP = 10000;
@@ -1047,7 +1058,13 @@
       html += postHtml(l, byName);
     });
     document.getElementById('feed').innerHTML = html || '<div class="note" style="text-align:center;padding:20px 0">No entries yet.</div>';
+    setTimeout(prefetchChecks, 1500);
   }
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest && e.target.closest('[data-check], .side[data-shot]'); if (!t || !D) return;
+    var l = t.hasAttribute('data-check') ? D.logs.filter(function (x) { return x.id === t.getAttribute('data-check'); })[0] : D.logs[Number(t.getAttribute('data-shot'))];
+    if (l && l.shotPath && l.id && LIVE) fullGet(l).catch(function () {});
+  }, { passive: true });
   function orgName() { var a = (D && D.admins) || []; return a.length ? listTxt(a) : 'an organiser'; }
   var feedOpen = '';
   function feedToggle(card) {
@@ -1179,23 +1196,50 @@
 
   /* Full-screen screenshot: small copy straight away, the full picture once it arrives */
   var fullCache = {}, lbWant = '';
+  /* Full screenshots: one download per entry, shared by taps and the ahead-of-time fetch */
+  var fullPend = {};
+  function fullGet(l) {
+    var k = l.id + l.shotPath;
+    if (fullCache[k]) return Promise.resolve(fullCache[k]);
+    if (!fullPend[k]) fullPend[k] = api('full', { id: l.id }).then(function (url) { delete fullPend[k]; if (url) fullCache[k] = url; return url; }, function (e) { delete fullPend[k]; throw e; });
+    return fullPend[k];
+  }
+  var preBusy = false;
+  function prefetchChecks() {
+    if (!LIVE || !D || !D.me || preBusy) return;
+    var next = D.logs.filter(function (l) { return !l.checked && l.name !== D.me && l.shotPath && l.id && !fullCache[l.id + l.shotPath]; })[0];
+    if (!next) return;
+    preBusy = true;
+    fullGet(next).then(function () { preBusy = false; setTimeout(prefetchChecks, 300); }, function () { preBusy = false; });
+  }
+  function lbShow(src, loading) {
+    var pic = document.getElementById('lbPic'), img = document.getElementById('lbImg');
+    img.style.visibility = src ? 'visible' : 'hidden';
+    if (src) img.src = src; else img.removeAttribute('src');
+    pic.classList.toggle('loading', !!loading);
+    pic.classList.toggle('empty', !src);
+  }
   function openShot(i) {
     var l = D && D.logs[i]; if (!l) return;
-    var lb = document.getElementById('lb'), img = document.getElementById('lbImg');
-    img.src = l.shot || ''; img.style.visibility = l.shot ? 'visible' : 'hidden';
+    var lb = document.getElementById('lb');
     flagForm = '';
     document.getElementById('lbCap').innerHTML = esc(l.name === D.me ? 'You' : l.name) + ', ' + fmt(l.raw) + ' steps<small>Walked ' + nice(l.walk) + '. Logged ' + esc(l.sent) + '</small>' +
       '<div class="lb-adm" id="lbActs">' + lbActs(l) + '</div>' +
       (D.admin ? '<div class="lb-adm" id="lbAdm">' + adminBar(l).replace('class="adm"', 'class="adm" style="justify-content:center;margin:0"') + '</div>' : '');
+    document.getElementById('lbWaitTxt').textContent = 'Loading screenshot…'; document.querySelector('#lbPic .lb-ring').style.display = '';
+    var k = l.id + l.shotPath, ready = fullCache[k];
+    lbShow(ready || l.shot || '', !ready && LIVE && !!l.id);
     lb.hidden = false; lbWant = l.id || '';
-    if (!l.id) return;
-    if (fullCache[l.id + l.shotPath]) { img.src = fullCache[l.id + l.shotPath]; img.style.visibility = 'visible'; return; }
-    if (!LIVE) return;
-    api('full', { id: l.id }).then(function (url) {
-      if (!url) return;
-      fullCache[l.id + l.shotPath] = url;
-      if (lbWant === l.id && !lb.hidden) { img.src = url; img.style.visibility = 'visible'; }
-    }).catch(function () {});
+    if (ready || !l.id || !LIVE) return;
+    fullGet(l).then(function (url) {
+      if (lbWant !== l.id || lb.hidden) return;
+      if (url) lbShow(url, false);
+      else { lbShow(l.shot || '', !l.shot); document.getElementById('lbWaitTxt').textContent = 'Screenshot not found'; document.querySelector('#lbPic .lb-ring').style.display = 'none'; }
+    }).catch(function () {
+      if (lbWant !== l.id || lb.hidden) return;
+      document.getElementById('lbWaitTxt').textContent = 'Could not load. Close and try again.';
+      document.querySelector('#lbPic .lb-ring').style.display = 'none';
+    });
   }
   /* What the person looking at a screenshot can do with it */
   var flagForm = '', FLAG_REASONS = ["Steps don't match", 'Wrong date', "Can't read it", 'Not a step count'];
