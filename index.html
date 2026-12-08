@@ -390,6 +390,8 @@
   .chk { border: 0; background: var(--lime); color: #18181A; font: inherit; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 7px 13px; cursor: pointer; margin-left: auto; white-space: nowrap; }
   .th { width: 64px; height: 96px; border-radius: 12px; object-fit: cover; background: var(--card2); cursor: zoom-in; display: block; }
   .lb-note { color: #aaa; font-size: 11px; font-weight: 600; margin-top: 10px; }
+  .walked { display: block; font-size: 10px; font-weight: 700; color: var(--muted); opacity: .75; margin-top: 3px; letter-spacing: .01em; cursor: pointer; }
+  .row .pts .walked { text-align: right; }
 </style>
 </head>
 <body data-theme="dark">
@@ -580,17 +582,16 @@
 
     /* Leaderboard */
     var people = ranked(d);
-    people.forEach(function (p) { p.rank = 1 + people.filter(function (q) { return q.steps > p.steps; }).length; });
     var top = people.slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean);
     var leaders = people.filter(function (p) { return p.rank === 1; }), soleLeader = leaders.length === 1 && leaders[0].steps > 0;
     document.getElementById('podium').innerHTML = order.map(function (p) {
       var first = p === top[0];
       return '<div class="pod' + (first ? ' first' : '') + '" data-p="' + esc(p.name) + '">' + (first && soleLeader ? CROWN : '') + '<div class="ava-wrap">' + avatar(p) + '<span class="badge">' + p.rank + '</span></div>' +
-        '<div class="name' + (p.name === me ? ' me' : '') + '">' + (p.name === me ? 'You' : esc(p.name)) + '</div><div class="steps">' + STEP_ICON + fmt(p.steps) + ' steps</div></div>';
+        '<div class="name' + (p.name === me ? ' me' : '') + '">' + (p.name === me ? 'You' : esc(p.name)) + '</div><div class="steps">' + STEP_ICON + fmt(p.steps) + ' steps</div>' + walkedTag(p) + '</div>';
     }).join('');
     document.getElementById('rows').innerHTML = people.slice(3).map(function (p) {
       var m = p.name === me;
-      return '<div class="row' + (m ? ' me' : '') + '" data-p="' + esc(p.name) + '"><span class="rk">' + p.rank + '</span>' + avatar(p) + '<span class="nm">' + (m ? 'You' : esc(p.name)) + '</span><span class="pts">' + fmt(p.steps) + ' steps</span></div>';
+      return '<div class="row' + (m ? ' me' : '') + '" data-p="' + esc(p.name) + '"><span class="rk">' + p.rank + '</span>' + avatar(p) + '<span class="nm">' + (m ? 'You' : esc(p.name)) + '</span><span class="pts">' + fmt(p.steps) + ' steps' + walkedTag(p) + '</span></div>';
     }).join('');
     var mine = byName[me], parts = '', talk = insights(d, people);
     if (mine) parts += accHtml('board', 'goal', '🎟️', 'Free-play goal', Math.min(100, mine.steps / TARGET * 100).toFixed(1) + '%', goalBody(mine, d), false);
@@ -976,14 +977,22 @@
     return '<div class="br-h" style="margin-top:2px">Daily wins</div><div class="badges">' + daily + '</div><div class="br-h">Monthly</div><div class="badges">' + month + '</div><div class="br-h">Milestones</div><div class="badges">' + mile + '</div>';
   }
 
+  function walkedTag(p) { return p.tied ? '<span class="walked" data-tip="' + esc((p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
   function ranked(d) {
     var last = {};
     d.logs.forEach(function (l) { var t = l.at || ''; if (t && (!last[l.name] || t > last[l.name])) last[l.name] = t; });
-    var people = d.people.slice().sort(function (a, b) {
+    var walked = {};
+    d.logs.forEach(function (l) { walked[l.name] = (walked[l.name] || 0) + (l.raw || 0); });
+    var people = d.people.slice();
+    people.forEach(function (p) { p.walked = walked[p.name] || 0; });
+    people.sort(function (a, b) {
       var x = last[a.name] || '9999', y = last[b.name] || '9999';
-      return b.steps - a.steps || (x < y ? -1 : x > y ? 1 : 0) || a.name.localeCompare(b.name);
+      return b.steps - a.steps || b.walked - a.walked || (x < y ? -1 : x > y ? 1 : 0) || a.name.localeCompare(b.name);
     });
-    people.forEach(function (p) { p.rank = 1 + people.filter(function (q) { return q.steps > p.steps; }).length; });
+    people.forEach(function (p) {
+      p.rank = 1 + people.filter(function (q) { return q.steps > p.steps || (q.steps === p.steps && q.walked > p.walked); }).length;
+      p.tied = p.steps > 0 && people.some(function (q) { return q !== p && q.steps === p.steps; });
+    });
     return people;
   }
   function renderFeed() {
