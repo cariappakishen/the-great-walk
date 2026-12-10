@@ -488,6 +488,11 @@
   .side { height: auto; min-height: 58px; padding: 8px 6px; gap: 2px; }
   .side svg { width: 16px; height: 16px; }
   .side small { font-size: 10px; line-height: 1.25; max-width: 100%; margin-top: 0; padding: 0 2px; overflow: visible; text-overflow: clip; }
+  .share-h { text-align: center; padding: 6px 0 2px; }
+  .share-h b { display: block; font-size: 17px; font-weight: 800; color: #F5F5F6; letter-spacing: -0.01em; }
+  .share-h small { display: block; text-align: center; margin-top: 5px; font-size: 12px; color: #9B9BA2; }
+  .share-btns { display: flex; gap: 12px; margin-top: 20px; padding-bottom: 6px; }
+  .share-btns .btn { flex: 1; margin: 0; padding: 15px 12px; font-size: 15px; border-radius: 18px; }
 </style>
 </head>
 <body data-theme="dark">
@@ -897,62 +902,83 @@
   var CARD_FONT = '"Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   function buildCard() {
     var d = D, people = ranked(d), n = Math.max(1, Math.min(DAYS, dayNum()));
-    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
-    var g = c.getContext('2d'), F = CARD_FONT;
+    var rest = people.slice(3), W = 1080;
+    var ins = insights(Object.assign({}, d, { me: '' }), people).filter(function (i) { return ['👀', '🌅', '🎉'].indexOf(i[0]) < 0; })[0];
+    var line = ins ? ins[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') : '';
+    var rowsEnd = 990 + rest.length * 128 - 20, pillY = rowsEnd + 44, footY = (line ? pillY + 64 : rowsEnd) + 84, H = footY + 64;
+    var c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'), F = CARD_FONT, LIME = '#C6F05A', INK = '#F5F5F6', MUTE = '#8E8E95';
+    function spaced(t, px) { if ('letterSpacing' in g) { g.letterSpacing = px + 'px'; g.fillText(t, W / 2, g._y); g.letterSpacing = '0px'; } else g.fillText(t, W / 2, g._y); }
     return Promise.all(people.map(function (p) { return loadImg(p.avatar); })).then(function (ims) {
       var img = {}; people.forEach(function (p, i) { img[p.name] = ims[i]; });
-      g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, W, H);
+      // Background: deep black with a soft glow behind the leader
+      g.fillStyle = '#09090A'; g.fillRect(0, 0, W, H);
+      var glow = g.createRadialGradient(W / 2, 560, 40, W / 2, 560, 560);
+      glow.addColorStop(0, 'rgba(198,240,90,0.16)'); glow.addColorStop(1, 'rgba(198,240,90,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(255,255,255,0.06)'; g.lineWidth = 2; roundRectPath(g, 28, 28, W - 56, H - 56, 44); g.stroke();
+      // Title block, with room to breathe
       g.textAlign = 'center';
-      g.fillStyle = '#C6F05A'; g.font = '800 34px ' + F; g.fillText('THE GREAT WALK', W / 2, 92);
-      g.fillStyle = '#F5F5F6'; g.font = '800 70px ' + F; g.fillText('Day ' + n + ' standings', W / 2, 178);
-      g.fillStyle = '#9B9BA2'; g.font = '600 30px ' + F; g.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), W / 2, 228);
+      g.fillStyle = LIME; g.font = '800 26px ' + F; g._y = 132; spaced('THE GREAT WALK', 7);
+      g.fillStyle = INK; g.font = '800 78px ' + F; g.fillText('Day ' + n + ' standings', W / 2, 232);
+      g.fillStyle = MUTE; g.font = '600 30px ' + F; g.fillText(new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }), W / 2, 290);
+      // Podium
       var leaders = people.filter(function (p) { return p.rank === 1; }), sole = leaders.length === 1 && leaders[0].steps > 0;
-      var top = people.slice(0, 3), slots = [[top[1], W / 2 - 320, 520, 105], [top[0], W / 2, 460, 135], [top[2], W / 2 + 320, 520, 105]];
+      var top = people.slice(0, 3), slots = [[top[1], W / 2 - 330, 640, 96], [top[0], W / 2, 600, 128], [top[2], W / 2 + 330, 640, 96]];
       slots.forEach(function (s, idx) {
         var p = s[0]; if (!p) return;
-        var x = s[1], y = s[2], r = s[3];
-        g.beginPath(); g.arc(x, y, r + 9, 0, Math.PI * 2); g.fillStyle = idx === 1 ? '#C6F05A' : '#34343A'; g.fill();
+        var x = s[1], y = s[2], r = s[3], centre = idx === 1;
+        g.beginPath(); g.arc(x, y, r + 8, 0, Math.PI * 2); g.fillStyle = centre ? LIME : '#2E2E33'; g.fill();
         circleImg(g, img[p.name], p, x, y, r);
-        if (idx === 1 && sole) {
-          var cx = x, cy = y - r - 28;
-          g.fillStyle = '#C6F05A'; g.beginPath();
-          [[-50, 0], [-50, -42], [-25, -16], [0, -54], [25, -16], [50, -42], [50, 0]].forEach(function (q, i) { if (i) g.lineTo(cx + q[0], cy + q[1]); else g.moveTo(cx + q[0], cy + q[1]); });
-          g.closePath(); g.fill(); g.fillRect(cx - 50, cy + 4, 100, 12);
+        if (centre && sole) {
+          var cx = x, cy = y - r - 30;
+          g.fillStyle = LIME; g.beginPath();
+          [[-46, 0], [-46, -38], [-23, -14], [0, -50], [23, -14], [46, -38], [46, 0]].forEach(function (q, i) { if (i) g.lineTo(cx + q[0], cy + q[1]); else g.moveTo(cx + q[0], cy + q[1]); });
+          g.closePath(); g.fill(); g.fillRect(cx - 46, cy + 5, 92, 10);
         }
-        g.beginPath(); g.arc(x, y + r, 30, 0, Math.PI * 2); g.fillStyle = '#2D3712'; g.fill();
-        g.fillStyle = '#C6F05A'; g.font = '800 30px ' + F; g.fillText(String(p.rank), x, y + r + 11);
-        g.fillStyle = p.name === d.me ? '#C6F05A' : '#F5F5F6'; g.font = '800 40px ' + F; g.fillText(p.name, x, y + r + 86);
-        g.fillStyle = '#9B9BA2'; g.font = '600 30px ' + F; g.fillText(fmt(p.steps) + ' steps', x, y + r + 128);
+        g.beginPath(); g.arc(x, y + r + 4, 26, 0, Math.PI * 2); g.fillStyle = '#1D2410'; g.fill();
+        g.lineWidth = 3; g.strokeStyle = centre ? LIME : '#3A3A40'; g.stroke();
+        g.fillStyle = LIME; g.font = '800 26px ' + F; g.fillText(String(p.rank), x, y + r + 13);
+        g.fillStyle = p.name === d.me ? LIME : INK; g.font = '800 40px ' + F; g.fillText(p.name, x, 832);
+        g.fillStyle = '#D6D6DA'; g.font = '700 30px ' + F; g.fillText(fmt(p.steps) + ' steps', x, 878);
+        g.fillStyle = MUTE; g.font = '600 24px ' + F; g.fillText(fmt(p.walked || 0) + ' walked', x, 914);
       });
-      var y = 850;
-      people.slice(3).forEach(function (p) {
-        roundRect(g, 90, y, W - 180, 96, 24, p.name === d.me ? '#4C5A1A' : '#26262A');
-        g.textAlign = 'left'; g.fillStyle = '#9B9BA2'; g.font = '800 34px ' + F; g.fillText(String(p.rank), 130, y + 60);
-        circleImg(g, img[p.name], p, 220, y + 48, 34);
-        g.fillStyle = '#F5F5F6'; g.font = '700 36px ' + F; g.fillText(p.name, 280, y + 61);
-        g.textAlign = 'right'; g.fillStyle = '#C9C9CE'; g.font = '600 32px ' + F; g.fillText(fmt(p.steps) + ' steps', W - 130, y + 60);
-        g.textAlign = 'center'; y += 114;
+      // Everyone else
+      var y = 990;
+      rest.forEach(function (p) {
+        var me = p.name === d.me;
+        roundRect(g, 84, y, W - 168, 108, 28, me ? '#2C3514' : '#1A1A1D');
+        g.textAlign = 'left'; g.fillStyle = MUTE; g.font = '800 30px ' + F; g.fillText(String(p.rank), 128, y + 65);
+        circleImg(g, img[p.name], p, 210, y + 54, 34);
+        g.fillStyle = me ? LIME : INK; g.font = '700 36px ' + F; g.fillText(p.name, 266, y + 66);
+        g.textAlign = 'right'; g.fillStyle = '#D6D6DA'; g.font = '700 30px ' + F; g.fillText(fmt(p.steps) + ' steps', W - 128, y + 52);
+        g.fillStyle = MUTE; g.font = '600 22px ' + F; g.fillText(fmt(p.walked || 0) + ' walked', W - 128, y + 84);
+        g.textAlign = 'center'; y += 128;
       });
-      var tie = leaders.length > 1 && leaders[0].steps ? (leaders.length === people.length ? 'Everyone' : leaders.length + ' people') + ' tied at the top on ' + fmt(leaders[0].steps) + '.' : '';
-      var ins = insights(d, people).filter(function (i) { return ['👀', '🌅', '🎉'].indexOf(i[0]) < 0; })[0];
-      var line = tie || (ins ? ins[1].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') : '');
-      if (line) { g.fillStyle = '#C6F05A'; g.font = '700 32px ' + F; wrapText(g, line, W / 2, Math.max(y + 50, 1120), W - 200, 44); }
-      g.fillStyle = '#6E6E73'; g.font = '600 26px ' + F; g.fillText('cariappakishen.github.io/the-great-walk', W / 2, H - 46);
+      // One line worth sharing
+      if (line) {
+        g.font = '700 28px ' + F;
+        var tw = Math.min(W - 200, g.measureText(line).width + 72), ly = pillY;
+        roundRect(g, W / 2 - tw / 2, ly, tw, 64, 32, 'rgba(198,240,90,0.10)');
+        g.fillStyle = LIME; g.fillText(line, W / 2, ly + 42, W - 260);
+      }
+      g.fillStyle = '#5E5E64'; g.font = '600 24px ' + F; g._y = footY; spaced('cariappakishen.github.io/the-great-walk', 1);
       return new Promise(function (res) { c.toBlob(res, 'image/png'); });
     }).then(function (blob) {
       card = { blob: blob, file: new File([blob], 'great-walk-day-' + n + '.png', { type: 'image/png' }), url: URL.createObjectURL(blob), n: n };
       return card;
     });
   }
+  function roundRectPath(g, x, y, w, hh, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function openCard() {
     if (!D) return;
     var btn = document.getElementById('shareBtn'); if (btn) { btn.disabled = true; btn.lastChild.textContent = ' Making the picture...'; }
     buildCard().then(function (cd) {
-      var lb = document.getElementById('lb'), img = document.getElementById('lbImg');
-      img.src = cd.url; img.style.visibility = 'visible'; lbWant = '';
+      var lb = document.getElementById('lb'); lbWant = '';
+      lbShow(cd.url, false);
       var canShare = !!(navigator.canShare && navigator.canShare({ files: [cd.file] }));
-      document.getElementById('lbCap').innerHTML = 'Day ' + cd.n + ' standings<div class="lb-adm lb-btns">' +
-        (canShare ? '<button class="btn" onclick="shareNow()">Share</button>' : '') + '<button class="btn ghost" onclick="saveCard()">Save image</button></div>';
+      document.getElementById('lbCap').innerHTML = '<div class="share-h"><b>Day ' + cd.n + ' standings</b><small>Post it in the group</small></div>' +
+        '<div class="share-btns">' + (canShare ? '<button class="btn" onclick="shareNow()">Share</button>' : '') + '<button class="btn ghost" onclick="saveCard()">Save image</button></div>';
       lb.hidden = false;
     }).catch(function () { toast('Could not make the picture. Try again.'); }).then(function () {
       var b = document.getElementById('shareBtn'); if (b) { b.disabled = false; b.lastChild.textContent = ' Share today’s standings'; }
