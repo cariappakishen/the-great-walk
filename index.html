@@ -610,7 +610,7 @@
     ['🏆', 'Grand prize', 'Most credited steps at the end wins Rs 2,000 from each participant.'],
     ['🔟', 'Daily cap', 'At most 10,000 steps count per day. Extra steps do not carry over.'],
     ['📸', 'Log the same day', 'Log your steps with a screenshot on the day you walked.'],
-    ['⏰', 'Late entries', 'Logged the next day: 10% comes off that day, after the cap. 12,000 steps logged late counts as 9,000.'],
+    ['⏰', 'Late entries', 'Logged after the day: 10% comes off all the steps you walked, then the 10,000 cap applies. 8,000 steps logged late counts as 7,200; 12,000 counts as 10,000.'],
     ['🎟️', 'Play free', 'Reach 300,000 credited steps by the end and your buy-in is waived.']
   ];
 
@@ -1607,7 +1607,7 @@
     var raw = Number(String(document.getElementById('stepsIn').value).replace(/\D/g, '')) || 0;
     var ot = document.getElementById('onTime'), onTime = !!(ot && ot.checked);
     var late = logIso < todayIST() && !onTime;
-    var capped = Math.min(raw, CAP), credited = late ? Math.round(capped * 0.9) : capped;
+    var capped = Math.min(raw, CAP), credited = late ? Math.min(CAP, Math.round(raw * 0.9)) : capped;
     document.getElementById('calc').innerHTML = '<div><span>Your steps</span><b>' + fmt(raw) + '</b></div><div><span>Counted</span><b>' + fmt(capped) + '</b></div><div class="credit"><span>Credited</span><b>' + fmt(credited) + '</b></div>';
     var who = target(), self = who === (D && D.me);
     var prev = D && who ? D.logs.filter(function (l) { return l.name === who && l.walk === logIso; })[0] : null;
@@ -1814,7 +1814,7 @@
   if (LIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ---------- New versions arrive by themselves ---------- */
-  var APP_VERSION = 'd5841f23f2';
+  var APP_VERSION = '863af966dc';
   var updLast = 0, updReady = '';
   function updSafe() {
     var steps = document.getElementById('stepsIn');
