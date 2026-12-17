@@ -1103,7 +1103,7 @@
     return '<div class="br-h" style="margin-top:2px">Daily wins</div><div class="badges">' + daily + '</div><div class="br-h">Monthly</div><div class="badges">' + month + '</div><div class="br-h">Milestones</div><div class="badges">' + mile + '</div>';
   }
 
-  function walkedTag(p) { return p.tied ? '<span class="walked" data-tip="' + esc('👣 Total walked|' + (p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all.') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
+  function walkedTag(p) { return p.walked ? '<span class="walked" data-tip="' + esc('👣 Total walked|' + (p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all.') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
   function ranked(d) {
     var last = {};
     d.logs.forEach(function (l) { var t = l.at || ''; if (t && (!last[l.name] || t > last[l.name])) last[l.name] = t; });
@@ -1814,7 +1814,7 @@
   if (LIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ---------- New versions arrive by themselves ---------- */
-  var APP_VERSION = '5e1c69b90c';
+  var APP_VERSION = 'd5841f23f2';
   var updLast = 0, updReady = '';
   function updSafe() {
     var steps = document.getElementById('stepsIn');
