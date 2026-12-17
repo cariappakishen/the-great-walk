@@ -493,6 +493,9 @@
   .share-h small { display: block; text-align: center; margin-top: 5px; font-size: 12px; color: #9B9BA2; }
   .share-btns { display: flex; gap: 12px; margin-top: 20px; padding-bottom: 6px; }
   .share-btns .btn { flex: 1; margin: 0; padding: 15px 12px; font-size: 15px; border-radius: 18px; }
+  .upd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
+    background: var(--nav); color: var(--text); border-radius: 999px; padding: 8px 8px 8px 16px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 1px var(--track); white-space: nowrap; }
+  .upd button { border: 0; background: var(--lime); color: #18181A; font: inherit; font-weight: 800; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
 </style>
 </head>
 <body data-theme="dark">
@@ -1376,7 +1379,7 @@
     if ((t = e.target.closest('[data-flagback]'))) { e.stopPropagation(); flagSend(t.getAttribute('data-flagback'), '', false); return; }
     if ((t = e.target.closest('[data-flagclear]'))) { e.stopPropagation(); flagSend(t.getAttribute('data-flagclear'), '', 'clear'); return; }
   }, true);
-  function closeShot() { document.getElementById('lb').hidden = true; lbWant = ''; }
+  function closeShot() { document.getElementById('lb').hidden = true; lbWant = ''; if (typeof updApply === 'function') setTimeout(updApply, 600); }
   document.getElementById('lb').onclick = function (e) { if (e.target.closest && e.target.closest('.lb-cap')) return; closeShot(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (flagForm) { var fid = flagForm; flagForm = ''; lbRedraw(fid); } else closeShot(); } });
 
@@ -1661,6 +1664,7 @@
       var mine = d.logs.filter(function (l) { return l.name === who && l.walk === walk; })[0];
       if (mine && mine.shotPath && sm) IMG[mine.shotPath] = sm;
       saving = false; photo = ''; smallCopy = ''; document.getElementById('stepsIn').value = ''; document.getElementById('file').value = '';
+      if (typeof updApply === 'function') setTimeout(updApply, 4000);
       var fresh = newBadges(who, before, d), wb = dailyWinners(before, walk), wa = dailyWinners(d, walk);
       var held = DAILY.filter(function (b) { return wa[b.id] === who && wb[b.id] !== who; });
       if (held.length) fresh = [{ icon: held[0].icon, title: held[0].title + (walk === todayIST() ? ' for today' : '') }];
@@ -1808,6 +1812,41 @@
   setInterval(function () { if (!saving && !document.hidden) load(); }, 120000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !saving) load(); });
   if (LIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  /* ---------- New versions arrive by themselves ---------- */
+  var APP_VERSION = '5e1c69b90c';
+  var updLast = 0, updReady = '';
+  function updSafe() {
+    var steps = document.getElementById('stepsIn');
+    return document.visibilityState === 'visible' && document.getElementById('lb').hidden && document.getElementById('busy').hidden &&
+      !picking && !saving && !photo && !(steps && steps.value);
+  }
+  function updApply() {
+    if (!updReady) return;
+    var tried = ''; try { tried = sessionStorage.getItem('gw-upd') || ''; } catch (e) {}
+    if (tried !== updReady && updSafe()) {
+      try { sessionStorage.setItem('gw-upd', updReady); sessionStorage.setItem('gw-upd-done', '1'); } catch (e) {}
+      location.reload(); return;
+    }
+    if (!document.getElementById('upd')) {
+      var bar = document.createElement('div'); bar.className = 'upd'; bar.id = 'upd';
+      bar.innerHTML = '<span>New version ready</span><button type="button">Refresh</button>';
+      bar.querySelector('button').onclick = function () { try { sessionStorage.setItem('gw-upd', updReady); sessionStorage.setItem('gw-upd-done', '1'); } catch (e) {} location.reload(); };
+      document.body.appendChild(bar);
+    }
+  }
+  function updCheck() {
+    if (!LIVE || !('serviceWorker' in navigator) || navigator.onLine === false || Date.now() - updLast < 60000) return;
+    updLast = Date.now();
+    fetch('index.html?fresh=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /var APP_VERSION = '([0-9a-f]{10})'/.exec(t);
+      if (m && m[1] !== APP_VERSION) { updReady = m[1]; updApply(); }
+    }).catch(function () {});
+  }
+  setTimeout(updCheck, 2500);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { updLast = 0; setTimeout(updCheck, 800); } });
+  setInterval(function () { if (updReady) updApply(); }, 15000);
+  try { if (sessionStorage.getItem('gw-upd-done')) { sessionStorage.removeItem('gw-upd-done'); setTimeout(function () { toast('Updated to the latest version'); }, 1200); } } catch (e) {}
   var start = (location.hash || '').replace('#', '');
   if (TITLES[start]) go(start);
 </script>
