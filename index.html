@@ -493,6 +493,27 @@
   .share-h small { display: block; text-align: center; margin-top: 5px; font-size: 12px; color: #9B9BA2; }
   .share-btns { display: flex; gap: 12px; margin-top: 20px; padding-bottom: 6px; }
   .share-btns .btn { flex: 1; margin: 0; padding: 15px 12px; font-size: 15px; border-radius: 18px; }
+  /* Daily steps chart on profiles */
+  :root, [data-theme="dark"] { --dc-bar: #C6F05A; --dc-dot: #F5F5F6; }
+  [data-theme="light"] { --dc-bar: #6E9419; --dc-dot: #18181A; }
+  .dchart { padding: 18px 16px 16px; }
+  .dc-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .dc-h b { font-size: 15px; font-weight: 800; }
+  .dc-h span { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .dc-leg { display: flex; gap: 14px; margin-top: 8px; font-size: 11px; color: var(--muted); font-weight: 700; flex-wrap: wrap; }
+  .dc-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .dc-leg .k1 { background: var(--dc-bar); }
+  .dc-leg .k2 { background: var(--dc-bar); opacity: .35; }
+  .dc-leg .k3 { background: var(--dc-dot); border-radius: 50%; box-shadow: 0 0 0 2px var(--card); }
+  .dc-wrap { position: relative; margin-top: 10px; }
+  .dc-wrap svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+  .dc-wrap .hit { fill: transparent; cursor: pointer; }
+  .dc-wrap .sel { fill: var(--text); opacity: .06; }
+  .dc-tip { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--nav); color: var(--text); border-radius: 12px; padding: 9px 12px; font-size: 11.5px; font-weight: 600; line-height: 1.5;
+    white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.3), 0 0 0 1px var(--track); pointer-events: none; z-index: 5; }
+  .dc-tip b { font-weight: 800; }
+  .dc-tip .d { font-size: 12px; font-weight: 800; margin-bottom: 2px; }
+  .dc-tip .m { color: var(--muted); }
   .upd { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px;
     background: var(--nav); color: var(--text); border-radius: 999px; padding: 8px 8px 8px 16px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px rgba(0,0,0,.35), 0 0 0 1px var(--track); white-space: nowrap; }
   .upd button { border: 0; background: var(--lime); color: #18181A; font: inherit; font-weight: 800; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
@@ -1104,6 +1125,92 @@
   }
 
   function walkedTag(p) { return p.walked ? '<span class="walked" data-tip="' + esc('👣 Total walked|' + (p.name === D.me ? 'You' : p.name) + ' walked ' + fmt(p.walked) + ' steps in all.') + '">👣 ' + fmt(p.walked) + '</span>' : ''; }
+  /* ---------- Daily steps chart ---------- */
+  var DC = {};
+  function dayChart(name, d) {
+    var W = 340, H = 196, L = 30, R = 336, T = 14, B = 158, slot = (R - L) / DAYS, bw = Math.min(7, slot - 3);
+    var today = todayIST(), mine = {}, best = {};
+    d.logs.forEach(function (l) {
+      if (l.name === name) mine[l.walk] = l;
+      var b = best[l.walk];
+      if (!b || l.raw > b.raw || (l.raw === b.raw && (l.at || '') < (b.at || ''))) best[l.walk] = l;
+    });
+    var days = [], ymax = CAP;
+    for (var k = 0; k < DAYS; k++) {
+      var iso = shiftIso(START, k), m = mine[iso], b = best[iso];
+      days.push({ iso: iso, m: m, b: b, future: iso > today });
+      if (m) ymax = Math.max(ymax, m.raw); if (b) ymax = Math.max(ymax, b.raw);
+    }
+    ymax = Math.ceil(ymax * 1.06 / 5000) * 5000;
+    var y = function (v) { return B - (B - T) * v / ymax; };
+    var g = [];
+    // grid: 0, the cap and the top
+    g.push('<line x1="' + L + '" x2="' + R + '" y1="' + B + '" y2="' + B + '" stroke="var(--track)" stroke-width="1"/>');
+    g.push('<line x1="' + L + '" x2="' + R + '" y1="' + y(CAP) + '" y2="' + y(CAP) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>');
+    g.push('<text x="' + (L - 6) + '" y="' + (y(CAP) + 3.5) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--muted)">10k</text>');
+    g.push('<text x="' + (L - 6) + '" y="' + (y(ymax) + 3.5) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--muted)">' + Math.round(ymax / 1000) + 'k</text>');
+    g.push('<text x="' + (L - 6) + '" y="' + (B + 3.5) + '" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--muted)">0</text>');
+    days.forEach(function (dd, i) {
+      var cx = L + slot * i + slot / 2, x = cx - bw / 2;
+      if (dd.m) {
+        var cr = dd.m.credited, raw = dd.m.raw;
+        if (raw > cr) g.push('<rect x="' + x + '" y="' + y(raw) + '" width="' + bw + '" height="' + (y(cr) - y(raw)) + '" rx="2" fill="var(--dc-bar)" opacity=".35"/>');
+        if (cr > 0) g.push('<rect x="' + x + '" y="' + y(cr) + '" width="' + bw + '" height="' + Math.max(1, B - y(cr)) + '" rx="2" fill="var(--dc-bar)"/>');
+      } else if (!dd.future && dd.iso < today) {
+        g.push('<rect x="' + (cx - 1.5) + '" y="' + (B - 3) + '" width="3" height="3" rx="1.5" fill="var(--muted)" opacity=".5"/>');
+      }
+      if (dd.b) {
+        var me = dd.b.name === name, by = y(dd.b.raw);
+        g.push('<circle cx="' + cx + '" cy="' + by + '" r="3.6" fill="' + (me ? 'var(--dc-bar)' : 'var(--dc-dot)') + '" stroke="var(--card)" stroke-width="2"/>');
+      }
+      if (dd.iso === today) g.push('<circle cx="' + cx + '" cy="' + (B + 8) + '" r="2.5" fill="var(--dc-bar)"/>');
+      if (i % 7 === 0) {
+        var dt = new Date(dd.iso + 'T12:00:00');
+        g.push('<text x="' + cx + '" y="' + (B + 24) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--muted)">' + dt.getDate() + ' ' + dt.toLocaleDateString('en-GB', { month: 'short' }) + '</text>');
+      }
+      g.push('<rect class="hit" data-cd="' + i + '" x="' + (L + slot * i) + '" y="' + T + '" width="' + slot + '" height="' + (B - T + 16) + '"/>');
+    });
+    DC = { name: name, days: days, slot: slot, L: L, W: W };
+    // facts
+    var logged = days.filter(function (dd) { return dd.m; });
+    var top = logged.slice().sort(function (a, b) { return b.m.raw - a.m.raw; })[0];
+    var full = logged.filter(function (dd) { return dd.m.credited >= CAP; }).length;
+    var bestN = days.filter(function (dd) { return dd.b && dd.b.name === name && dd.iso < today; }).length;
+    var walked = logged.reduce(function (s, dd) { return s + dd.m.raw; }, 0);
+    var who = name === d.me ? 'You' : esc(name);
+    return '<div class="card dchart"><div class="dc-h"><b>Daily steps</b><span>' + logged.length + ' of ' + Math.max(1, Math.min(DAYS, dayNum())) + ' days logged</span></div>' +
+      '<div class="dc-leg"><span><i class="k1"></i>Counted</span><span><i class="k2"></i>Not counted</span><span><i class="k3"></i>Day\'s best</span></div>' +
+      '<div class="dc-wrap"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + who + ' daily steps over the challenge">' + g.join('') + '</svg><div class="dc-tip" hidden></div></div>' +
+      '<div class="gstats">' +
+      gs('Best day', top ? fmt(top.m.raw) + ' <small style="font-size:11px;color:var(--muted)">' + dayStamp(top.iso).toLowerCase().replace(/^(\d+) (\w)/, function (a, n, c) { return n + ' ' + c.toUpperCase(); }) + '</small>' : '-') +
+      gs('At 10,000', full + ' of ' + logged.length + ' day' + (logged.length === 1 ? '' : 's')) +
+      gs('Day\'s best', bestN ? bestN + (bestN === 1 ? ' time 👟' : ' times 👟') : 'Not yet') +
+      gs('Walked', fmt(Math.round(walked * 0.762 / 1000)) + ' km') + '</div></div>';
+  }
+  function dcShow(i) {
+    var wrap = document.querySelector('.dc-wrap'); if (!wrap || !DC.days) return;
+    var dd = DC.days[i], tip = wrap.querySelector('.dc-tip'), svg = wrap.querySelector('svg');
+    var old = svg.querySelector('.sel'); if (old) old.parentNode.removeChild(old);
+    var sel = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    sel.setAttribute('class', 'sel'); sel.setAttribute('x', DC.L + DC.slot * i); sel.setAttribute('y', 14); sel.setAttribute('width', DC.slot); sel.setAttribute('height', 144); sel.setAttribute('rx', 3);
+    svg.insertBefore(sel, svg.firstChild);
+    var who = DC.name === D.me ? 'You' : esc(DC.name), lines = [];
+    if (dd.future) lines.push('<span class="m">Still to come</span>');
+    else if (!dd.m) lines.push('<span class="m">' + (dd.iso === todayIST() ? 'Not logged yet' : 'No entry') + '</span>');
+    else {
+      lines.push('Walked <b>' + fmt(dd.m.raw) + '</b>');
+      lines.push('Counted <b>' + fmt(dd.m.credited) + '</b>' + (dd.m.late ? ' <span class="m">late, 10% off</span>' : dd.m.raw > CAP ? ' <span class="m">capped</span>' : ''));
+    }
+    if (dd.b) lines.push(dd.b.name === DC.name ? '👟 <b>' + who + '</b> ' + (who === 'You' ? 'were' : 'was') + ' the day\'s best' : '<span class="m">Day\'s best:</span> ' + esc(dd.b.name === D.me ? 'You' : dd.b.name) + ', <b>' + fmt(dd.b.raw) + '</b>');
+    tip.innerHTML = '<div class="d">' + nice(dd.iso) + '</div>' + lines.join('<br>');
+    tip.hidden = false;
+    var pct = (DC.L + DC.slot * (i + 0.5)) / DC.W, x = pct * wrap.clientWidth, half = tip.offsetWidth / 2;
+    tip.style.left = Math.max(half, Math.min(wrap.clientWidth - half, x)) + 'px';
+  }
+  function dcHide() { var t = document.querySelector('.dc-tip'); if (t) t.hidden = true; var s = document.querySelector('.dc-wrap .sel'); if (s) s.parentNode.removeChild(s); }
+  document.addEventListener('pointerover', function (e) { var t = e.target.closest && e.target.closest('[data-cd]'); if (t && e.pointerType === 'mouse') dcShow(Number(t.getAttribute('data-cd'))); });
+  document.addEventListener('pointerout', function (e) { if (e.pointerType === 'mouse' && e.target.closest && e.target.closest('.dc-wrap') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.dc-wrap'))) dcHide(); });
+
   function ranked(d) {
     var last = {};
     d.logs.forEach(function (l) { var t = l.at || ''; if (t && (!last[l.name] || t > last[l.name])) last[l.name] = t; });
@@ -1256,6 +1363,8 @@
   /* One tap handler for names (open profile) and screenshots (full screen) */
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
+    var cdh = e.target.closest('[data-cd]'); if (cdh) { dcShow(Number(cdh.getAttribute('data-cd'))); return; }
+    if (!e.target.closest('.dc-wrap')) dcHide();
     var ah = e.target.closest('[data-acch]'); if (ah) { accToggle(ah); return; }
     var cn = e.target.closest('[data-checknow]'); if (cn) { e.stopPropagation(); doCheck(cn.getAttribute('data-checknow'), true); return; }
     var ck = e.target.closest('[data-check]'); if (ck) { if (D && D.me) checkTap(ck); return; }
@@ -1436,6 +1545,7 @@
       '<div class="stat"><span>Daily average</span><b>' + fmt(avg) + '</b><small>over ' + n + ' day' + (n === 1 ? '' : 's') + '</small></div>' +
       '<div class="stat"><span>Without cap</span><b>' + fmt(rawTot) + '</b><small>all steps walked</small></div>' +
       '<div class="stat"><span>Streak</span><b>' + streak + '</b><small>day' + (streak === 1 ? '' : 's') + ' in a row</small></div></div>' +
+      dayChart(name, D) +
       accHtml('pf', 'badges', '🏅', 'Badges', badgeTotal(name, D) + '', profileBadges(name, D), true) +
       accHtml('pf', 'walk', '🗓️', '30-day walk', Object.keys(byDay).length + ' of ' + n + ' days', '<div class="strip" style="margin-top:2px">' + strip + '</div>' +
         '<div class="legend"><span><em style="background:var(--lime)"></em>10,000</span><span><em style="background:var(--you-bg)"></em>Under 10,000</span><span><em style="background:var(--warn-bg)"></em>Missed</span><span><em style="border:1.5px dashed var(--track)"></em>To come</span></div>', false) +
@@ -1814,7 +1924,7 @@
   if (LIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
   /* ---------- New versions arrive by themselves ---------- */
-  var APP_VERSION = '863af966dc';
+  var APP_VERSION = '6a39f69502';
   var updLast = 0, updReady = '';
   function updSafe() {
     var steps = document.getElementById('stepsIn');
